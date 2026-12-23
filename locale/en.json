@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Model Picker",
-    "description": "A clean, ad-free Spotlight model picker for DeepSeek Harness: provider rail, favorites, recents and provider hiding. The two-pane modal is only for switching models; reasoning effort uses a separate sleek capsule."
+    "description": "A clean, ad-free Spotlight model picker for DeepSeek Harness: one compact Model · Effort capsule (click left for models, right for effort), provider rail, favorites, recents and provider hiding, with smooth open and close motion."
   }
 }

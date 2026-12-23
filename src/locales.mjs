@@ -2,6 +2,7 @@
 
 export const zh = {
   'picker.open': '选择模型',
+  'picker.comboLabel': '模型与推理档位',
   'picker.dialogTitle': '选择模型',
   'picker.unavailable': '当前会话暂不支持切换模型',
   'picker.locked': '正在保存模型选择…',
@@ -59,6 +60,7 @@ export const zh = {
 
 export const en = {
   'picker.open': 'Select model',
+  'picker.comboLabel': 'Model and reasoning effort',
   'picker.dialogTitle': 'Select model',
   'picker.unavailable': 'Model selection is unavailable for this session',
   'picker.locked': 'Saving model selection…',

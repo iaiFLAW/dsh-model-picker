@@ -1,7 +1,7 @@
 {
   "name": "dsh-model-picker",
   "version": "0.1.0",
-  "description": "Clean, ad-free Spotlight model picker for DeepSeek Harness: provider sidebar, a separate sleek reasoning-effort capsule, favorites, recents and provider hiding. Zero telemetry, MIT.",
+  "description": "Clean, ad-free Spotlight model picker for DeepSeek Harness: one compact Model · Effort capsule (left switches model, right switches reasoning effort), provider sidebar, animated modal, favorites, recents and provider hiding. Zero telemetry, MIT.",
   "license": "MIT",
   "type": "module",
   "main": "./index.js",

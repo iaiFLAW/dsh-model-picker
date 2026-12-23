@@ -1,6 +1,6 @@
-# dsh-model-picker 需求规格书（v1.1 交互优化定稿）
+# dsh-model-picker 需求规格书（v1.2 紧凑胶囊与动效定稿）
 
-> 状态：已完成首版开发与实机验证；2026-12-23 根据实机反馈修订为 v1.1：**模型选择弹窗只用于切换模型，推理档位切换改为输入框旁的独立胶囊**。本文件顶部的 v1.1 说明及第 8 节优先于旧版交互描述。
+> 状态：已完成开发与实机验证；v1.1 将推理档位移出模型弹窗，v1.2 进一步把「模型胶囊 + 推理胶囊」合并为单一「模型 · 档位 ⌄」胶囊（左区选模型、右区切档位），为模型弹窗补齐与推理轨道一致的平滑展开/收起动效。本文件顶部及第 8、9 节优先于旧版交互描述。
 > 包名：`dsh-model-picker` ｜ 许可：MIT ｜ 目标运行环境：DSH `0.3.x`（Web / Desktop 客户端）
 
 ## 1. 背景与问题定义
@@ -52,17 +52,17 @@
 | 打包形态 | **纯客户端插件 + 极简 Host 空壳**（或仅声明 entry 的 Host `index.js`），`window.__ModuleLoader__.load` 原生工厂函数，零构建工具、纯 `React.createElement` | 与 `dsh-nanogpt-quota` 相同的已验证结构；`package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`），`cordis.patch.yml` 仅一条 `insert`（`id: model-picker`, `name: dsh-model-picker`）。安装即生效，无需 esbuild/vite。 |
 | 模型目录 | 直接使用槽位注入的 `directory` store（`subscribe` / `getSnapshot`）、`load()`、`select(selection)`、`available` | 官方 `ModelDirectoryResolver` 已自动监听 `llm/adapters-updated`、`models-updated`、`settings/document-updated`、`credentials/*` 事件，切换时底层调用正确的 `remote.session.selectModel` 或 `subagents.selectModelByUser` 并同步会话投影。 |
 | Props 对齐 | 接收 `{ locked, available, directory, load, select, resolveText, t }`（子槽位用 `renderSlot` 渲染） | 与官方 `ModelSelect` 入参完全一致，保证「保持屏幕常亮/移动设备标签」等外层 wrapper 传入的 `locked` 生效。 |
-| 触发器胶囊 | 模型胶囊只显示模型显示名 + `pending` 呼吸点 + 下拉箭头，点击只打开模型弹窗；独立推理档位胶囊显示当前档位短标签（如 `Max`），点击仅在输入框上方展开悬浮胶囊轨道 | 两个控件相邻放在输入区工具行，28px 高，复用官方 CSS 变量（`--dsh-composer-model-text-display` 等紧凑模式兼容）。 |
+| 触发器胶囊 | **单一「模型 · 档位」胶囊**：左区只显示模型显示名，点击打开模型弹窗；细点 `·` 分隔；右区显示强度条图标 + 当前档位短标签 + 单一下拉箭头，点击在胶囊上方 4px 展开悬浮胶囊轨道；无推理能力模型只显示左区和箭头 | 外层 `.mp-combo` 总高 30px、最多 `min(360px, 60vw)` 宽，复用官方 CSS 变量（`--dsh-composer-model-text-display` 等紧凑模式兼容）。 |
 | 弹窗挂载 | 组件内 Portal 到 `document.body`（优先使用宿主传入的 `useDocumentPortal` 若有），遮罩点击 / `Esc` 关闭并归还焦点到触发器 | 避免被 docked composer 的 `overflow` 裁剪。 |
 | 状态真实性 | 完全消费 `directory` 快照的 `current`、`pending`、`status`、`routable`；`select()` 返回 `{ ok: false, error }` 时展示真实错误（如 `session/writer-held` → 当前会话被占用） | 不做假成功乐观覆盖；成功后立即更新最近使用并关闭面板。 |
 | 偏好持久化 | `localStorage` 单 key：`dsh-model-picker:prefs:v1`（`favorites: string[]`、`recents: {key, at}[]`、`hiddenProviders: string[]`、`lastEffortByModel: Record<string,string>`） | key 格式 `${provider}::${model}`。仅存偏好，无敏感信息；存储损坏时安全降级为空偏好。 |
 
 ## 4. 功能需求（P0 详细定义）
 
-### 4.1 输入框触发胶囊（v1.1）
-- 模型胶囊只显示当前模型名（`model.name || model.id`），点击只用于打开模型选择弹窗。
-- 推理档位胶囊紧邻模型胶囊显示当前生效档位短标签（如 `Off / Min / Low / Med / High / XHigh / Max`）；无推理档位的模型不显示该胶囊。点击胶囊展开小型悬浮胶囊轨道（不打开模型弹窗、无全屏遮罩、无暗色提示条）；选择后胶囊游标平滑移动并收起，失败时在胶囊轨道内显示红色内联错误并回退。
-- `state.pending` 非空时显示轻量加载点/旋转指示并禁止重复选择；`locked` 或 `available === false` 时禁用两个胶囊并显示原生提示。
+### 4.1 输入框统一胶囊（v1.2）
+- 左区显示当前模型名（`model.name || model.id`），点击只用于展开/收起模型选择弹窗；右区紧邻细点分隔符显示当前生效档位短标签（`Off / Min / Low / Med / High / XHigh / Max`）和强度条图标。无推理档位的模型不显示分隔点和右区，只保留模型名与箭头。
+- 点击右区在胶囊上方 4px 处展开/收起紧凑悬浮胶囊轨道（不打开模型弹窗、无全屏遮罩、无暗色提示条）；轨道滑块平移选中，失败时在轨道内显示红色内联错误并回退。
+- `state.pending` 非空时显示旋转指示并禁止重复选择；`locked` 或 `available === false` 时禁用胶囊的两个分区并显示原生提示。
 
 ### 4.2 Spotlight 主面板（方向 A）
 - **尺寸**：宽 `min(780px, calc(100vw - 32px))`，高 `min(540px, calc(100dvh - 64px))`，垂直居中略偏上（top ≈ 14vh）。
@@ -89,14 +89,14 @@
   - 星标按钮：点击切换收藏（空心星 ↔ 实心琥珀星），不触发模型切换。
   - 主信息：模型显示名（15px/13px 主色）+ 官方 `badge`（若有）+ 当前模型勾选图标。
   - 次信息：等宽小字 `model.id`（若与 name 不同）或渠道名。
-  - **不再在模型行内放假档位控件（v1.1）**：弹窗只负责切换模型。支持推理的模型行仅在最右侧显示一个静态、不可点击的「推理」小标签（`mp-reason-tag`）；点击任意模型行直接按「记住的档位 / Provider 默认档位」切换到该模型并关闭弹窗。推理档位统一由输入框旁的独立推理胶囊切换。
+  - **不在模型行内放档位控件（v1.1 起）**：弹窗只负责切换模型。支持推理的模型行仅在最右侧显示一个静态、不可点击的「推理」小标签（`mp-reason-tag`）；点击任意模型行直接按「记住的档位 / Provider 默认档位」切换到该模型并平滑收起弹窗。推理档位统一由统一胶囊的右区切换。
 - 默认排序：
   - 「全部模型」空搜索时：当前使用模型置顶（或标记）→ 收藏模型 → 最近使用 → 按渠道自然顺序；有搜索词时按匹配相关度（名称前缀 > 名称子串 > ID 子串 > 渠道名匹配）排列。
 - 当前模型若 `routable === false`（渠道缺 Key 等），行内/顶部给出轻量警示提示但不阻塞查看。
 - 加载/错误态：`status === 'loading'` 且空列表时显示骨架/提示；`failures` 非空时在顶部显示可折叠的「部分渠道加载失败」提示与「重试」按钮（调用 `load()`），不遮挡已可用模型。
 
 ### 4.5 键盘交互（面板内）
-- 模型弹窗内：`↑` / `↓` 在可见模型行间移动高亮（自动滚入视野）；`Enter` 切换到当前高亮模型（使用其默认/记忆档位）；`Ctrl/Cmd + D` 或行内星标按钮切换收藏；`Esc` 直接关闭弹窗并焦点回到模型胶囊。
+- 模型弹窗内：`↑` / `↓` 在可见模型行间移动高亮（自动滚入视野）；`Enter` 切换到当前高亮模型（使用其默认/记忆档位）；`Ctrl/Cmd + D` 或行内星标按钮切换收藏；`Esc` 播放退出动画后卸载弹窗并焦点回到统一胶囊左区。
 - 推理档位胶囊展开时：`←` / `→` 在档位选项间移动焦点，`Enter` 确认切换，`Esc` 收起胶囊轨道并焦点回到推理胶囊；点击外部区域也会收起轨道。
 - 重新打开模型弹窗时清空上一次的搜索词与渠道筛选，回到「全部模型」视图。
 
@@ -133,3 +133,22 @@
 3. **移除暗色 toast bug**：旧版成功提示使用 `--dsw-alias-label-primary` 作背景，在浅色主题下表现为遮挡输入区的莫名黑框。v1.1 已删除 `mp-toast` / `mp-body-toast` 及其状态与定位 CSS，改为推理胶囊自身动画与内联错误提示。
 4. **修复渠道行重叠**：旧版补充样式把所有渠道行的隐藏眼睛按钮设为常驻 `display: flex`，与模型数量文字重叠；v1.1 恢复为仅在 `:hover` 或 `:focus-visible` 时显示眼睛按钮，并在悬停/聚焦时隐藏数量文本，长渠道名以省略号截断，不重叠。
 5. **搜索框焦点样式**：覆盖宿主全局输入框焦点轮廓，避免弹窗搜索框出现生硬的蓝色方框。
+
+## 9. v1.2 紧凑统一胶囊与弹窗动效（2026-12-23）
+
+根据实机截图后的第二轮反馈（「两个胶囊并排看着有点散，宽度也占地方」「模型弹窗很生硬」）进行以下调整：
+
+1. **单一「模型 · 档位 ⌄」胶囊**：原模型胶囊与推理胶囊合并为 `.mp-combo` 外层胶囊（最多 `min(360px, 60vw)` 宽、高 30px、`999px` 圆角、统一浅蓝底与描边）。内部由细点 `·` 分为两个可点击分区：
+   - 左区 `.mp-combo-model`（模型名，可省略号截断）点击打开/关闭模型弹窗，`aria-haspopup="dialog"`；
+   - 右区 `.mp-combo-effort`（强度条图标 + 当前档位短标签 + 单一下拉箭头）点击展开/收起推理胶囊轨道，`aria-haspopup="listbox"`；
+   - 两个分区合用一个旋转箭头（`.mp-combo.open` 时旋转 180°），悬浮与展开各自分区有轻量高亮，保持一体视觉；无推理能力的模型仅显示左区与箭头，不显示分隔点与右区。
+2. **推理轨道贴近输入框与动效统一**：
+   - 推理轨道定位改为相对统一胶囊右区中心，底边距离胶囊顶边仅 **4px**（原 8px），更贴近输入框；
+   - 展开动画 `mpEffortPopIn` 200ms（`cubic-bezier(.22,.9,.3,1)`）：从下方 5px、缩放 `.94` 淡入，70% 处轻微回弹到 `1.015`，最终落位 `1`；
+   - 收起动画 `mpEffortPopOut` 140ms（`cubic-bezier(.4,0,.6,1)`）：淡出并下移 4px、缩放回 `.94`，随后卸载（140ms 退出计时）。
+3. **模型弹窗平滑展开/收起**：新增外层 `.mp-modal-frame` 承担宽度/高度与动效，内层 `.mp-modal` 保留外观与错误抖动：
+   - 遮罩 `.mp-overlay` 200ms 淡入 / 160ms 淡出；
+   - 弹窗展开 `mpModalIn` 250ms（`cubic-bezier(.22,.9,.3,1)`）：从 `translateY(14px) scale(.955)` 淡入，72% 处轻微回弹到 `translateY(-2px) scale(1.008)`，最终归位；
+   - 收起 `mpModalOut` 160ms（`cubic-bezier(.4,0,.6,1)`）：下移 7px、缩放至 `.97` 淡出；关闭后仍保留 170ms 执行退出动效再卸载，并把焦点归还左区按钮；
+   - 错误时仍可在内层 `.mp-modal--shake` 上抖动，不与外层进出场动画冲突；`prefers-reduced-motion: reduce` 时动画时长降到 `.01ms`。
+4. **盒模型与紧凑尺寸**：为插件所有子树显式设置 `box-sizing: border-box`，确保统一胶囊总高精确为 30px（内部分区 26px），不因宿主缺少全局 box-sizing 规则而膨胀到 36px。

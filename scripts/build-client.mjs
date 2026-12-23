@@ -47,7 +47,8 @@ function parseCssBlocks(src) {
   return blocks
 }
 
-const OBSOLETE_SELECTOR = /\.(?:mp-effort-pill|mp-efforts|mp-no-effort|mp-trigger-effort|mp-toast|mp-body-toast|mp-reason-dot|mp-group-head)\b/
+// Drop prototype v0.1 rules that the v1.1/v1.2 interaction no longer uses.
+const OBSOLETE_SELECTOR = /\.(?:mp-effort-pill|mp-efforts|mp-no-effort|mp-trigger(?:-[a-z]+)?|mp-toast|mp-body-toast|mp-reason-dot|mp-group-head|mp-busy-dot)\b/
 function isAllowedSelector(sel) {
   const parts = sel.split(',').map(s => s.trim())
   return parts.length > 0 && parts.every(p => p.startsWith('.mp-') && !OBSOLETE_SELECTOR.test(p))
@@ -57,7 +58,7 @@ const cssPieces = []
 for (const block of parseCssBlocks(styleMatch[1])) {
   if (block.header.startsWith('@keyframes')) {
     const name = block.header.replace(/^@keyframes\s+/, '')
-    if (name.startsWith('mp') && name !== 'mpFlash' && name !== 'mpFadeIn') cssPieces.push(block.raw)
+    if (name.startsWith('mp') && !['mpFlash', 'mpFadeIn', 'mpPulse'].includes(name)) cssPieces.push(block.raw)
   } else if (block.header.startsWith('@media')) {
     const inner = parseCssBlocks(block.body).filter(b => isAllowedSelector(b.header)).map(b => b.raw).join('\n')
     if (inner.trim()) cssPieces.push(`${block.header} {\n${inner}\n}`)
@@ -66,14 +67,10 @@ for (const block of parseCssBlocks(styleMatch[1])) {
   }
 }
 
-// Extra rules for real DSH integration (not present in prototype static CSS).
+// Extra rules for real DSH integration and the v1.2 unified capsule / animated modal.
 cssPieces.push(`
-.mp-toolbar { display: inline-flex; align-items: center; gap: 6px; min-width: 0; position: relative; }
-.mp-trigger:disabled { opacity: .55; cursor: default; }
-.mp-trigger:disabled:hover { background: transparent; }
-.mp-trigger.open { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-.mp-trigger-label { display: var(--dsh-composer-model-text-display, inline-block); }
-.mp-trigger-icon { display: var(--dsh-composer-model-icon-display, none); flex: none; }
+.mp-toolbar, .mp-toolbar *, .mp-effort-pop, .mp-effort-pop *, .mp-overlay, .mp-overlay * { box-sizing: border-box; }
+.mp-toolbar { display: inline-flex; align-items: center; min-width: 0; position: relative; }
 .mp-modal .mp-search-input, .mp-modal .mp-search-input:focus, .mp-modal .mp-search-input:focus-visible { border: none; outline: none; box-shadow: none; background: transparent; }
 .mp-failures { margin: 2px 12px 4px; font-size: 11px; color: var(--dsw-alias-state-warn-label); flex: none; }
 .mp-failures-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 8px; background: color-mix(in srgb, var(--dsw-static-amber-500) 10%, transparent); }
@@ -82,7 +79,6 @@ cssPieces.push(`
 .mp-failures-item + .mp-failures-item { margin-top: 3px; }
 .mp-retry-mini { border: none; background: transparent; color: var(--dsw-alias-button-info-fill); font-weight: 600; cursor: pointer; font-size: 11px; padding: 0 2px; flex: none; }
 .mp-kbd-esc { font-size: 11px; color: var(--dsw-alias-label-caption); border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; padding: 0 5px; line-height: 16px; flex: none; }
-.mp-modal--shake { animation: mpShake .3s ease; }
 .mp-scope-check { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--dsw-alias-label-secondary); cursor: pointer; white-space: nowrap; }
 .mp-banner { margin: 6px 14px 2px; padding: 7px 10px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; line-height: 1.45; }
 .mp-banner--error { background: color-mix(in srgb, var(--dsw-static-red-500) 12%, transparent); color: var(--dsw-alias-state-error-primary); border: 1px solid color-mix(in srgb, var(--dsw-static-red-500) 30%, transparent); }
@@ -92,24 +88,35 @@ cssPieces.push(`
 .mp-reason-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 8%, transparent); color: var(--dsw-alias-label-tertiary); font-size: 10px; line-height: 16px; white-space: nowrap; }
 .mp-reason-tag .mp-effort-glyph { color: var(--dsw-alias-label-caption); }
 
-/* Standalone reasoning-effort capsule in the composer toolbar */
-.mp-effort-capsule { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 22%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 9%, transparent); color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 20px; font-weight: 600; cursor: pointer; flex: none; white-space: nowrap; transition: background .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease; }
-@media (hover: hover) { .mp-effort-capsule:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 15%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 40%, transparent); } }
-.mp-effort-capsule.open { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 16%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 44%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 12%, transparent); }
-.mp-effort-capsule:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); }
-.mp-effort-capsule:active:not(:disabled) { transform: scale(.96); }
-.mp-effort-capsule:disabled { opacity: .55; cursor: default; }
-.mp-effort-capsule .mp-effort-glyph { color: var(--dsw-alias-button-info-fill); }
-.mp-effort-capsule-chevron { display: flex; color: var(--dsw-alias-label-tertiary); transition: transform .18s ease; }
-.mp-effort-capsule.open .mp-effort-capsule-chevron { transform: rotate(180deg); }
-.mp-effort-capsule.just-changed { animation: mpEffortPulse .56s cubic-bezier(.2,.8,.2,1); }
-@keyframes mpEffortPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dsw-alias-button-info-fill) 45%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
-.mp-effort-spinner { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 30%, transparent); border-top-color: var(--dsw-alias-button-info-fill); animation: mpEffortSpin .7s linear infinite; flex: none; box-sizing: border-box; }
+/* ── Unified "Model · Effort" capsule ───────────────────────────────────── */
+.mp-combo { display: inline-flex; align-items: center; min-width: 0; max-width: min(360px, 60vw); height: 30px; padding: 1px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 18%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 6%, var(--dsw-alias-bg-layer-1)); color: var(--dsw-alias-label-primary); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); transition: border-color .18s ease, background .18s ease, box-shadow .18s ease; }
+@media (hover: hover) { .mp-combo:hover { border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 32%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 9%, var(--dsw-alias-bg-layer-1)); } }
+.mp-combo.open { border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 42%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 9%, var(--dsw-alias-bg-layer-1)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 11%, transparent); }
+.mp-combo.just-changed { animation: mpComboPulse .56s cubic-bezier(.2,.8,.2,1); }
+@keyframes mpComboPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dsw-alias-button-info-fill) 45%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+.mp-combo-model, .mp-combo-effort { appearance: none; border: none; outline: none; background: transparent; height: 100%; display: inline-flex; align-items: center; color: inherit; cursor: pointer; border-radius: 999px; padding: 0; font-family: inherit; transition: background .16s ease, color .16s ease, transform .12s ease, opacity .16s ease; }
+.mp-combo-model { padding: 0 8px 0 9px; gap: 4px; font-size: 13px; line-height: 20px; font-weight: 500; min-width: 0; flex: 0 1 auto; }
+.mp-combo-model-label { display: var(--dsh-composer-model-text-display, inline-block); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mp-combo-model-icon { display: var(--dsh-composer-model-icon-display, none); flex: none; }
+.mp-combo-sep { flex: none; color: var(--dsw-alias-label-caption); font-size: 12px; line-height: 1; margin: 0 1px; user-select: none; pointer-events: none; }
+.mp-combo-effort { padding: 0 5px 0 6px; gap: 4px; font-size: 12px; line-height: 20px; font-weight: 650; flex: none; white-space: nowrap; }
+.mp-combo-effort .mp-effort-glyph { color: var(--dsw-alias-button-info-fill); }
+.mp-combo-effort-label { color: var(--dsw-alias-label-primary); }
+.mp-combo-chevron { display: flex; align-items: center; color: var(--dsw-alias-label-tertiary); transition: transform .22s cubic-bezier(.2,.8,.2,1), color .16s ease; flex: none; }
+.mp-combo.open .mp-combo-chevron, .mp-combo-chevron.open { transform: rotate(180deg); color: var(--dsw-alias-button-info-fill); }
+@media (hover: hover) { .mp-combo-model:hover:not(:disabled), .mp-combo-effort:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); } }
+.mp-combo-model.open, .mp-combo-effort.open { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 13%, transparent); }
+.mp-combo-model:active:not(:disabled), .mp-combo-effort:active:not(:disabled) { transform: scale(.96); }
+.mp-combo-model:focus-visible, .mp-combo-effort:focus-visible { box-shadow: inset 0 0 0 1.5px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); }
+.mp-combo-model:disabled, .mp-combo-effort:disabled { opacity: .55; cursor: default; }
+.mp-combo-effort:disabled .mp-combo-effort-label { color: var(--dsw-alias-label-secondary); }
+.mp-combo-busy { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 30%, transparent); border-top-color: var(--dsw-alias-button-info-fill); animation: mpEffortSpin .7s linear infinite; flex: none; box-sizing: border-box; display: inline-block; }
 @keyframes mpEffortSpin { to { transform: rotate(360deg); } }
 
-/* Floating pill rail for choosing reasoning effort (no backdrop, no full modal) */
-.mp-effort-pop { position: fixed; z-index: 1300; transform: translateY(-100%); display: flex; flex-direction: column; align-items: center; gap: 6px; animation: mpEffortPopIn .18s cubic-bezier(.2,.8,.2,1); }
-.mp-effort-rail { --mp-cell: 46px; position: relative; display: flex; align-items: center; padding: 4px; border-radius: 999px; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2); box-shadow: var(--dsw-elevation-prominent); }
+/* ── Compact reasoning-effort rail, close above the unified capsule ─────── */
+.mp-effort-pop { position: fixed; z-index: 1300; transform: translateY(-100%); display: flex; flex-direction: column; align-items: center; gap: 6px; animation: mpEffortPopIn .2s cubic-bezier(.22,.9,.3,1) both; will-change: transform, opacity; }
+.mp-effort-pop--closing { animation: mpEffortPopOut .14s cubic-bezier(.4,0,.6,1) both; pointer-events: none; }
+.mp-effort-rail { --mp-cell: 46px; position: relative; display: flex; align-items: center; padding: 4px; border-radius: 999px; background: var(--dsw-alias-bg-layer-1); border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 16%, var(--dsw-alias-border-l2)); box-shadow: var(--dsw-elevation-prominent); }
 .mp-effort-glider { position: absolute; left: 4px; top: 4px; width: var(--mp-cell); height: 28px; border-radius: 999px; pointer-events: none; background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 15%, var(--dsw-alias-bg-layer-1)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-button-info-fill) 32%, transparent), 0 2px 6px color-mix(in srgb, var(--dsw-alias-button-info-fill) 16%, transparent); transform: translateX(calc(var(--mp-idx, 0) * var(--mp-cell))); transition: transform .24s cubic-bezier(.25,.9,.3,1); }
 .mp-effort-option { position: relative; z-index: 1; width: var(--mp-cell); height: 28px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 11px; font-weight: 500; line-height: 28px; text-align: center; cursor: pointer; transition: color .16s ease; }
 @media (hover: hover) { .mp-effort-option:hover:not(:disabled) { color: var(--dsw-alias-label-primary); } }
@@ -117,9 +124,22 @@ cssPieces.push(`
 .mp-effort-option.current { color: var(--dsw-alias-label-primary); font-weight: 700; }
 .mp-effort-option:disabled { cursor: default; }
 .mp-effort-error { max-width: 320px; padding: 6px 10px; border-radius: 10px; font-size: 11px; line-height: 1.45; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, var(--dsw-alias-state-error-primary)); border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 26%, transparent); box-shadow: var(--dsw-elevation-panel); text-align: center; word-break: break-word; }
-@keyframes mpEffortPopIn { from { opacity: 0; transform: translateY(calc(-100% + 6px)) scale(.96); } to { opacity: 1; transform: translateY(-100%) scale(1); } }
+@keyframes mpEffortPopIn { 0% { opacity: 0; transform: translateY(calc(-100% + 5px)) scale(.94); } 70% { opacity: 1; transform: translateY(calc(-100% - 1px)) scale(1.015); } 100% { opacity: 1; transform: translateY(-100%) scale(1); } }
+@keyframes mpEffortPopOut { from { opacity: 1; transform: translateY(-100%) scale(1); } to { opacity: 0; transform: translateY(calc(-100% + 4px)) scale(.94); } }
+
+/* ── Model modal enter/exit animation, same motion language as the rail ─── */
+.mp-overlay { animation: mpOverlayIn .2s ease both; }
+.mp-modal-frame { width: min(780px, calc(100vw - 32px)); height: min(548px, calc(100dvh - 80px)); min-height: 0; display: flex; animation: mpModalIn .25s cubic-bezier(.22,.9,.3,1) both; will-change: transform, opacity; }
+.mp-overlay--closing { animation: mpOverlayOut .16s ease both; pointer-events: none; }
+.mp-overlay--closing .mp-modal-frame { animation: mpModalOut .16s cubic-bezier(.4,0,.6,1) both; }
+.mp-modal { width: 100%; height: 100%; }
+.mp-modal--shake { animation: mpShake .3s ease; }
+@keyframes mpOverlayIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mpOverlayOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes mpModalIn { 0% { opacity: 0; transform: translateY(14px) scale(.955); } 72% { opacity: 1; transform: translateY(-2px) scale(1.008); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes mpModalOut { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(7px) scale(.97); } }
 @media (max-width: 680px) {
-  .mp-modal { width: calc(100vw - 16px); height: min(78dvh, 620px); }
+  .mp-modal-frame { width: calc(100vw - 16px); height: min(78dvh, 620px); }
   .mp-rail { width: 132px; }
   .mp-prov-btn { padding-left: 7px; font-size: 12px; }
   .mp-keys span:nth-child(n+3) { display: none; }
@@ -127,6 +147,10 @@ cssPieces.push(`
 @media (max-width: 420px) {
   .mp-effort-rail { --mp-cell: 38px; }
   .mp-effort-option { font-size: 10px; }
+  .mp-combo { max-width: min(340px, 66vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-overlay, .mp-modal-frame, .mp-effort-pop, .mp-combo-chevron, .mp-effort-glider, .mp-combo { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 `)
 
@@ -200,8 +224,8 @@ console.log(`Built client.js (${bundle.length} bytes)`)
 // Emit standalone locale JSONs for DSH plugin detail page metadata.
 fs.mkdirSync(path.join(root, 'locale'), { recursive: true })
 const meta = {
-  zh: { title: '模型选择器（清爽无广告）', description: '替代原生模型选择器的纯净面板：左侧渠道栏、收藏与最近使用、渠道隐藏；双栏面板只负责切换模型，切换推理档位使用独立的流畅胶囊，零广告零遥测。' },
-  en: { title: 'Model Picker', description: 'A clean, ad-free Spotlight model picker for DeepSeek Harness: provider rail, favorites, recents and provider hiding. The two-pane modal is only for switching models; reasoning effort uses a separate sleek capsule.' },
+  zh: { title: '模型选择器（清爽无广告）', description: '替代原生模型选择器的纯净面板：单一「模型 · 档位」胶囊（左侧选模型、右侧切推理）、渠道栏、收藏与最近使用、渠道隐藏，带平滑展开/收起动效，零广告零遥测。' },
+  en: { title: 'Model Picker', description: 'A clean, ad-free Spotlight model picker for DeepSeek Harness: one compact Model · Effort capsule (click left for models, right for effort), provider rail, favorites, recents and provider hiding, with smooth open and close motion.' },
 }
 for (const lang of ['zh', 'en']) {
   fs.writeFileSync(

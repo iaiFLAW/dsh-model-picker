@@ -3,6 +3,12 @@
 
 const h = React.createElement
 
+/** Timings matching the CSS keyframes in scripts/build-client.mjs. */
+const MODAL_EXIT_MS = 170
+const EFFORT_EXIT_MS = 140
+/** Raised effort rail sits this close above the unified capsule. */
+const EFFORT_POP_GAP = 4
+
 const ICON_PATHS = {
   star: 'm12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z',
 }
@@ -57,9 +63,9 @@ function iconClock() {
     h('circle', { key: 'a', cx: 12, cy: 12, r: 9 }),
     h('path', { key: 'b', d: 'M12 7v5l3 2' }))
 }
-function iconChevron(open) {
-  return h('span', { className: `mp-trigger-chevron${open ? ' open' : ''}`, 'aria-hidden': 'true' },
-    svgIcon({ size: 12, strokeWidth: 2 }, h('path', { key: 'p', d: 'm6 9 6 6 6-6' })))
+function iconComboChevron(open) {
+  return h('span', { className: `mp-combo-chevron${open ? ' open' : ''}`, 'aria-hidden': 'true' },
+    svgIcon({ size: 11, strokeWidth: 2.2 }, h('path', { key: 'p', d: 'm6 9 6 6 6-6' })))
 }
 function iconEffortBar(size = 12) {
   return h('span', { className: 'mp-effort-glyph', 'aria-hidden': 'true' },
@@ -67,10 +73,6 @@ function iconEffortBar(size = 12) {
       h('path', { key: 'a', d: 'M5 18v-4' }),
       h('path', { key: 'b', d: 'M12 18V9' }),
       h('path', { key: 'c', d: 'M19 18V4' })))
-}
-function iconEffortChevron(open) {
-  return h('span', { className: `mp-effort-capsule-chevron${open ? ' open' : ''}`, 'aria-hidden': 'true' },
-    svgIcon({ size: 10, strokeWidth: 2.2 }, h('path', { key: 'p', d: 'm6 9 6 6 6-6' })))
 }
 function iconClose(size = 15) {
   return svgIcon({ size, strokeWidth: 2 }, h('path', { key: 'p', d: 'M18 6 6 18M6 6l12 12' }))
@@ -139,8 +141,9 @@ function ModelPicker(props) {
   const current = state.current
   const busy = state.pending != null
 
-  // Model-picker modal state (only opened for switching models).
+  // Model-picker modal state (only opened for switching models; has enter/exit animation).
   const [open, setOpen] = React.useState(false)
+  const [modalClosing, setModalClosing] = React.useState(false)
   const [prefs, setPrefs] = React.useState(readSharedPrefs)
   const [scope, setScope] = React.useState('all')
   const [query, setQuery] = React.useState('')
@@ -152,8 +155,9 @@ function ModelPicker(props) {
   const [errorMsg, setErrorMsg] = React.useState(null)
   const [shakeSeq, setShakeSeq] = React.useState(0)
 
-  // Standalone reasoning-effort capsule state (never opens the model modal).
+  // Inline reasoning-effort rail state (compact floating capsule, never opens the model modal).
   const [effortOpen, setEffortOpen] = React.useState(false)
+  const [effortClosing, setEffortClosing] = React.useState(false)
   const [effortPos, setEffortPos] = React.useState({ left: 0, top: 0 })
   const [effortBusy, setEffortBusy] = React.useState(false)
   const [pendingEffort, setPendingEffort] = React.useState(null)
@@ -169,8 +173,11 @@ function ModelPicker(props) {
   const scrollNextRef = React.useRef(false)
   const attemptRef = React.useRef(null)
   const effortPulseTimerRef = React.useRef(null)
+  const modalCloseTimerRef = React.useRef(null)
+  const effortCloseTimerRef = React.useRef(null)
 
   const isPending = busy || localBusy || effortBusy
+  const modelSwitching = localBusy || (busy && !effortBusy)
 
   React.useEffect(() => {
     const onPrefs = next => setPrefs(next)
@@ -180,6 +187,8 @@ function ModelPicker(props) {
 
   React.useEffect(() => () => {
     clearTimeout(effortPulseTimerRef.current)
+    clearTimeout(modalCloseTimerRef.current)
+    clearTimeout(effortCloseTimerRef.current)
   }, [])
 
   const loadRef = React.useRef(load)
@@ -190,30 +199,50 @@ function ModelPicker(props) {
   }, [open])
 
   const closeModal = React.useCallback(() => {
-    setOpen(false)
+    if (!open || modalClosing) return
     setHiddenPopOpen(false)
     setErrorMsg(null)
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => {
-        try { triggerRef.current?.focus() } catch { /* ignore */ }
-      })
-    }
-  }, [])
+    clearTimeout(modalCloseTimerRef.current)
+    setModalClosing(true)
+    modalCloseTimerRef.current = setTimeout(() => {
+      setOpen(false)
+      setModalClosing(false)
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          try { triggerRef.current?.focus() } catch { /* ignore */ }
+        })
+      }
+    }, MODAL_EXIT_MS)
+  }, [open, modalClosing])
 
   const closeEffortPopup = React.useCallback((focusBack = false) => {
-    setEffortOpen(false)
-    setEffortError(null)
-    if (focusBack && typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => {
-        try { effortTriggerRef.current?.focus() } catch { /* ignore */ }
-      })
+    if (!effortOpen) {
+      setEffortError(null)
+      return
     }
-  }, [])
+    if (effortClosing) return
+    setEffortError(null)
+    clearTimeout(effortCloseTimerRef.current)
+    setEffortClosing(true)
+    effortCloseTimerRef.current = setTimeout(() => {
+      setEffortOpen(false)
+      setEffortClosing(false)
+      if (focusBack && typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          try { effortTriggerRef.current?.focus() } catch { /* ignore */ }
+        })
+      }
+    }, EFFORT_EXIT_MS)
+  }, [effortOpen, effortClosing])
 
   const openModal = React.useCallback(() => {
     if (locked || available === false || isPending) return
+    clearTimeout(modalCloseTimerRef.current)
+    clearTimeout(effortCloseTimerRef.current)
     setEffortOpen(false)
+    setEffortClosing(false)
     setEffortError(null)
+    setModalClosing(false)
     setErrorMsg(null)
     setHiddenPopOpen(false)
     setHighlightedKey(null)
@@ -228,7 +257,7 @@ function ModelPicker(props) {
     }
   }, [locked, available, isPending])
 
-  // Global Escape handling: close whichever surface is open (effort capsule first, else modal).
+  // Global Escape handling: dismiss whichever surface is open.
   React.useEffect(() => {
     if (!open && !effortOpen) return
     const onKey = (e) => {
@@ -236,30 +265,31 @@ function ModelPicker(props) {
       e.preventDefault()
       e.stopPropagation()
       if (open) {
+        if (modalClosing) return
         if (hiddenPopOpen) { setHiddenPopOpen(false); return }
         closeModal()
       } else if (effortOpen) {
+        if (effortClosing) return
         closeEffortPopup(true)
       }
     }
     document.addEventListener('keydown', onKey, true)
     return () => document.removeEventListener('keydown', onKey, true)
-  }, [open, effortOpen, hiddenPopOpen, closeModal, closeEffortPopup])
+  }, [open, modalClosing, effortOpen, effortClosing, hiddenPopOpen, closeModal, closeEffortPopup])
 
-  // Close the effort popover when clicking outside it and its capsule.
+  // Close the effort rail when clicking outside it and the unified capsule.
   React.useEffect(() => {
-    if (!effortOpen) return
+    if (!effortOpen || effortClosing) return
     const onPointerDown = (e) => {
       const trg = effortTriggerRef.current
       const pop = effortPopRef.current
       if (trg && trg.contains && trg.contains(e.target)) return
       if (pop && pop.contains && pop.contains(e.target)) return
-      setEffortOpen(false)
-      setEffortError(null)
+      closeEffortPopup(false)
     }
     document.addEventListener('pointerdown', onPointerDown, true)
     return () => document.removeEventListener('pointerdown', onPointerDown, true)
-  }, [effortOpen])
+  }, [effortOpen, effortClosing, closeEffortPopup])
 
   const applyPrefs = React.useCallback((next) => {
     commitSharedPrefs(next)
@@ -326,14 +356,19 @@ function ModelPicker(props) {
   const activeEffortShort = activeEffortId ? effortShortLabel(activeEffortId) : ''
   const activeEffortIdx = Math.max(0, curOffered.findIndex(e => e.id === activeEffortId))
 
-  // Close the effort popover if the current model stops exposing reasoning efforts.
+  // Close the effort rail immediately if the current model stops exposing reasoning efforts.
   React.useEffect(() => {
-    if (!hasEffort && effortOpen) setEffortOpen(false)
+    if (!hasEffort && effortOpen) {
+      clearTimeout(effortCloseTimerRef.current)
+      setEffortOpen(false)
+      setEffortClosing(false)
+      setEffortError(null)
+    }
   }, [hasEffort, effortOpen])
 
-  // Position the floating effort capsule rail just above its trigger.
+  // Keep the floating effort rail close to the unified capsule and above the composer.
   React.useEffect(() => {
-    if (!effortOpen) return
+    if (!effortOpen || effortClosing) return
     const measure = () => {
       const el = effortTriggerRef.current
       if (!el || typeof el.getBoundingClientRect !== 'function') return
@@ -345,7 +380,7 @@ function ModelPicker(props) {
       if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
         left = Math.max(margin, Math.min(left, window.innerWidth - popW - margin))
       }
-      setEffortPos({ left, top: Math.max(margin, rect.top - 8) })
+      setEffortPos({ left, top: Math.max(margin, rect.top - EFFORT_POP_GAP) })
     }
     measure()
     let raf = null
@@ -365,11 +400,13 @@ function ModelPicker(props) {
       window.removeEventListener?.('resize', measure)
       window.removeEventListener?.('scroll', measure, true)
     }
-  }, [effortOpen, curOffered.length])
+  }, [effortOpen, effortClosing, curOffered.length])
 
   const openEffortPopup = React.useCallback(() => {
     if (locked || available === false || isPending || !hasEffort) return
+    clearTimeout(effortCloseTimerRef.current)
     setEffortError(null)
+    setEffortClosing(false)
     const el = effortTriggerRef.current
     if (el && typeof el.getBoundingClientRect === 'function') {
       const rect = el.getBoundingClientRect()
@@ -379,7 +416,7 @@ function ModelPicker(props) {
       if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
         left = Math.max(margin, Math.min(left, window.innerWidth - popW - margin))
       }
-      setEffortPos({ left, top: Math.max(margin, rect.top - 8) })
+      setEffortPos({ left, top: Math.max(margin, rect.top - EFFORT_POP_GAP) })
     }
     setEffortOpen(true)
   }, [locked, available, isPending, hasEffort, curOffered.length])
@@ -453,10 +490,10 @@ function ModelPicker(props) {
       })
   }, [locked, isPending, available, select, index, prefs, applyPrefs, closeModal, directory, tr])
 
-  // Switch reasoning effort inline via the capsule, never opening the model modal.
+  // Switch reasoning effort inline via the right half of the unified capsule.
   const switchEffort = React.useCallback((effortId) => {
     if (!current || !currentEntry || locked || available === false || typeof select !== 'function') return
-    if (isPending) return
+    if (isPending || effortClosing) return
     if (!curOffered.some(e => e.id === effortId)) return
     if (effortId === curDefaultEffId) {
       closeEffortPopup(true)
@@ -485,13 +522,8 @@ function ModelPicker(props) {
         }
         applyPrefs(recordRecent(prefs, key, effortId))
         setPendingEffort(null)
-        setEffortOpen(false)
+        closeEffortPopup(true)
         pulseEffortCapsule()
-        if (typeof requestAnimationFrame === 'function') {
-          requestAnimationFrame(() => {
-            try { effortTriggerRef.current?.focus() } catch { /* ignore */ }
-          })
-        }
       })
       .catch((err) => {
         setEffortBusy(false)
@@ -500,17 +532,18 @@ function ModelPicker(props) {
         const friendly = /writer-held|occupied/i.test(raw) ? tr('picker.errorOccupied') : raw
         setEffortError(tr('picker.errorPrefix', { msg: friendly }))
       })
-  }, [current, currentEntry, locked, available, select, isPending, curOffered, curDefaultEffId, closeEffortPopup, prefs, applyPrefs, directory, tr, pulseEffortCapsule])
+  }, [current, currentEntry, locked, available, select, isPending, curOffered, curDefaultEffId, effortClosing, closeEffortPopup, prefs, applyPrefs, directory, tr, pulseEffortCapsule])
 
   // Scroll highlighted row into view when requested by keyboard navigation.
   React.useEffect(() => {
-    if (!open || !scrollNextRef.current || !listRef.current) return
+    if (!open || modalClosing || !scrollNextRef.current || !listRef.current) return
     scrollNextRef.current = false
     const node = listRef.current.querySelector(`[data-key="${CSS.escape(effectiveHighlighted || '')}"]`)
     if (node) node.scrollIntoView({ block: 'nearest' })
-  }, [open, effectiveHighlighted, visible.length])
+  }, [open, modalClosing, effectiveHighlighted, visible.length])
 
   const onModalKeyDown = React.useCallback((e) => {
+    if (modalClosing) return
     if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
@@ -556,9 +589,9 @@ function ModelPicker(props) {
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
     }
-  }, [hiddenPopOpen, closeModal, visible, effectiveHighlighted, current, attemptModelSelect, doToggleFav])
+  }, [modalClosing, hiddenPopOpen, closeModal, visible, effectiveHighlighted, current, attemptModelSelect, doToggleFav])
 
-  // Lock body scroll only while the full model modal is open.
+  // Lock body scroll only while the full model modal is mounted.
   React.useEffect(() => {
     if (!open) return
     const prev = document.body.style.overflow
@@ -566,13 +599,14 @@ function ModelPicker(props) {
     return () => { document.body.style.overflow = prev }
   }, [open])
 
-  // ---------- Model trigger + reasoning effort capsule ----------
+  // ---------- Unified「模型 · 档位」capsule in the composer toolbar ----------
   const triggerDisabled = locked || available === false || isPending
   const triggerTitle = !available
     ? tr('picker.unavailable')
     : locked
       ? tr('picker.locked')
       : `${currentGroupName ? currentGroupName + ' / ' : ''}${currentModelName}`
+  const comboOpen = open || effortOpen
 
   const triggerNode = h('div', {
     className: 'mp-toolbar',
@@ -582,54 +616,69 @@ function ModelPicker(props) {
     },
   },
     h('style', { 'data-model-picker-sheet': '' }, MODEL_PICKER_CSS),
-    h('button', {
-      ref: triggerRef,
-      type: 'button',
-      className: `mp-trigger${open ? ' open' : ''}`,
-      'data-model-picker-trigger': '',
-      'aria-label': tr('picker.open') + ': ' + triggerTitle,
-      'aria-haspopup': 'dialog',
-      'aria-expanded': open,
-      'aria-busy': isPending ? 'true' : undefined,
-      title: triggerTitle,
-      disabled: triggerDisabled,
-      onClick: () => { if (open) closeModal(); else openModal() },
+    h('div', {
+      className: `mp-combo${comboOpen ? ' open' : ''}${effortPulsing ? ' just-changed' : ''}`,
+      'data-model-picker-combo': '',
+      role: 'group',
+      'aria-label': tr('picker.comboLabel'),
     },
-      h('span', { className: 'mp-trigger-icon', 'aria-hidden': 'true' }, iconSparkleOutline()),
-      h('span', { className: 'mp-trigger-label' }, currentModelName),
-      isPending
-        ? h('span', { className: 'mp-busy-dot', 'aria-hidden': 'true' })
-        : null,
-      iconChevron(open),
-    ),
-    hasEffort
-      ? h('button', {
-          ref: effortTriggerRef,
-          type: 'button',
-          className: `mp-effort-capsule${effortOpen ? ' open' : ''}${effortBusy ? ' busy' : ''}${effortPulsing ? ' just-changed' : ''}`,
-          'data-model-picker-effort-trigger': '',
-          'aria-label': `${tr('picker.effortGroup')}: ${activeEffortFull}`,
-          'aria-haspopup': 'listbox',
-          'aria-expanded': effortOpen,
-          'aria-busy': effortBusy ? 'true' : undefined,
-          title: `${tr('picker.effortGroup')} · ${activeEffortFull}`,
-          disabled: triggerDisabled,
-          onClick: () => { if (effortOpen) closeEffortPopup(true); else openEffortPopup() },
+      h('button', {
+        ref: triggerRef,
+        type: 'button',
+        className: `mp-combo-model${open ? ' open' : ''}`,
+        'data-model-picker-trigger': '',
+        'aria-label': tr('picker.open') + ': ' + triggerTitle,
+        'aria-haspopup': 'dialog',
+        'aria-expanded': open,
+        'aria-busy': modelSwitching ? 'true' : undefined,
+        title: triggerTitle,
+        disabled: triggerDisabled,
+        onClick: () => {
+          if (open && !modalClosing) closeModal()
+          else openModal()
         },
-          effortBusy
-            ? h('span', { className: 'mp-effort-spinner', 'aria-hidden': 'true' })
-            : iconEffortBar(12),
-          h('span', { className: 'mp-effort-capsule-label' }, activeEffortShort),
-          iconEffortChevron(effortOpen),
-        )
-      : null,
+      },
+        h('span', { className: 'mp-combo-model-icon', 'aria-hidden': 'true' }, iconSparkleOutline()),
+        h('span', { className: 'mp-combo-model-label' }, currentModelName),
+        modelSwitching
+          ? h('span', { className: 'mp-combo-busy', 'aria-hidden': 'true' })
+          : (!hasEffort ? iconComboChevron(open) : null),
+      ),
+      hasEffort
+        ? h('span', { className: 'mp-combo-sep', 'aria-hidden': 'true' }, '·')
+        : null,
+      hasEffort
+        ? h('button', {
+            ref: effortTriggerRef,
+            type: 'button',
+            className: `mp-combo-effort${effortOpen ? ' open' : ''}`,
+            'data-model-picker-effort-trigger': '',
+            'aria-label': `${tr('picker.effortGroup')}: ${activeEffortFull}`,
+            'aria-haspopup': 'listbox',
+            'aria-expanded': effortOpen,
+            'aria-busy': effortBusy ? 'true' : undefined,
+            title: `${tr('picker.effortGroup')} · ${activeEffortFull}`,
+            disabled: triggerDisabled,
+            onClick: () => {
+              if (effortOpen && !effortClosing) closeEffortPopup(true)
+              else openEffortPopup()
+            },
+          },
+            effortBusy
+              ? h('span', { className: 'mp-combo-busy', 'aria-hidden': 'true' })
+              : iconEffortBar(11),
+            h('span', { className: 'mp-combo-effort-label' }, activeEffortShort),
+            iconComboChevron(effortOpen),
+          )
+        : null,
+    ),
   )
 
-  // Standalone effort capsule rail (floating, compact, no backdrop).
+  // Standalone effort capsule rail (floating, compact, close to the unified capsule).
   const effortPopover = effortOpen && hasEffort
     ? h('div', {
         ref: effortPopRef,
-        className: 'mp-effort-pop',
+        className: `mp-effort-pop${effortClosing ? ' mp-effort-pop--closing' : ''}`,
         style: { left: `${effortPos.left}px`, top: `${effortPos.top}px` },
         'data-model-picker-effort-pop': '',
         role: 'presentation',
@@ -655,7 +704,7 @@ function ModelPicker(props) {
               className: `mp-effort-option${selected ? ' current' : ''}`,
               title: effortFullLabel(effort.id, effort),
               'data-effort': effort.id,
-              disabled: isPending,
+              disabled: isPending || effortClosing,
               onClick: () => switchEffort(effort.id),
             }, effortShortLabel(effort.id))
           }),
@@ -817,7 +866,7 @@ function ModelPicker(props) {
     ))
   }
 
-  // ---------- Model rows (model selection only; reasoning effort is on the capsule) ----------
+  // ---------- Model rows (model selection only) ----------
   const isCrossChannelView = trimmedQuery.length > 0 || scope === 'all' || scope === 'fav' || scope === 'recent'
   let listContent
   if (visible.length === 0) {
@@ -852,6 +901,7 @@ function ModelPicker(props) {
         'data-idx': idx,
         onMouseEnter: () => { if (highlightedKey !== key) setHighlightedKey(key) },
         onClick: () => {
+          if (modalClosing) return
           setHighlightedKey(key)
           if (isCur) { closeModal(); return }
           attemptModelSelect(group.id, model.id)
@@ -889,112 +939,114 @@ function ModelPicker(props) {
     })
   }
 
-  // Footer shows current model only; effort switching lives on its own capsule.
   const footerCur = tr('picker.footerCurrent', {
     group: currentGroupName || (current?.provider || '—'),
     model: currentModelName,
   })
 
   const modal = h('div', {
-    className: 'mp-overlay',
+    className: `mp-overlay${modalClosing ? ' mp-overlay--closing' : ''}`,
+    'data-model-picker-overlay': '',
     onMouseDown: (e) => { if (e.target === e.currentTarget) closeModal() },
     onKeyDown: onModalKeyDown,
   },
-    h('div', {
-      ref: modalRef,
-      className: `mp-modal${shakeSeq > 0 ? ' mp-modal--shake' : ''}`,
-      onAnimationEnd: (e) => { if (e.animationName === 'mpShake') setShakeSeq(0) },
-      role: 'dialog',
-      'aria-modal': 'true',
-      'aria-label': tr('picker.dialogTitle'),
-      'data-model-picker-modal': '',
-    },
-      // Search header
-      h('div', { className: 'mp-header' },
-        h('span', { className: 'mp-search-icon' }, iconSearch()),
-        h('input', {
-          ref: searchRef,
-          className: 'mp-search-input',
-          type: 'text',
-          value: query,
-          placeholder: tr('picker.searchPlaceholder'),
-          'aria-label': tr('picker.searchPlaceholder'),
-          autoComplete: 'off',
-          spellCheck: false,
-          onChange: (e) => { setQuery(e.target.value); setHighlightedKey(null); setErrorMsg(null); scrollNextRef.current = true },
-        }),
-        query
-          ? h('button', {
-              type: 'button',
-              className: 'mp-icon-btn',
-              title: tr('picker.clearSearch'),
-              'aria-label': tr('picker.clearSearch'),
-              style: { width: 24, height: 24, opacity: 0.8 },
-              onClick: () => { setQuery(''); setHighlightedKey(null); searchRef.current?.focus() },
-            }, iconClear())
-          : h('kbd', { className: 'mp-kbd-esc' }, 'Esc'),
-        h('button', {
-          type: 'button',
-          className: 'mp-icon-btn',
-          title: tr('picker.close'),
-          'aria-label': tr('picker.close'),
-          onClick: closeModal,
-        }, iconClose(15)),
-      ),
-      // Body
-      h('div', { className: 'mp-body' },
-        h('aside', {
-          className: 'mp-rail',
-          onClick: (e) => {
-            if (hiddenPopOpen && !e.target.closest('.mp-rail-footer')) setHiddenPopOpen(false)
-          },
-        },
-          h('div', { className: 'mp-rail-scroll' }, railNodes),
-          h('div', { className: 'mp-rail-footer' },
-            hiddenPop,
-            h('button', {
-              type: 'button',
-              className: 'mp-hidden-toggle',
-              'aria-expanded': hiddenPopOpen ? 'true' : 'false',
-              onClick: () => setHiddenPopOpen(o => !o),
+    h('div', { className: 'mp-modal-frame', 'data-model-picker-modal-frame': '' },
+      h('div', {
+        ref: modalRef,
+        className: `mp-modal${shakeSeq > 0 ? ' mp-modal--shake' : ''}`,
+        onAnimationEnd: (e) => { if (e.animationName === 'mpShake') setShakeSeq(0) },
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': tr('picker.dialogTitle'),
+        'data-model-picker-modal': '',
+      },
+        // Search header
+        h('div', { className: 'mp-header' },
+          h('span', { className: 'mp-search-icon' }, iconSearch()),
+          h('input', {
+            ref: searchRef,
+            className: 'mp-search-input',
+            type: 'text',
+            value: query,
+            placeholder: tr('picker.searchPlaceholder'),
+            'aria-label': tr('picker.searchPlaceholder'),
+            autoComplete: 'off',
+            spellCheck: false,
+            onChange: (e) => { setQuery(e.target.value); setHighlightedKey(null); setErrorMsg(null); scrollNextRef.current = true },
+          }),
+          query
+            ? h('button', {
+                type: 'button',
+                className: 'mp-icon-btn',
+                title: tr('picker.clearSearch'),
+                'aria-label': tr('picker.clearSearch'),
+                style: { width: 24, height: 24, opacity: 0.8 },
+                onClick: () => { setQuery(''); setHighlightedKey(null); searchRef.current?.focus() },
+              }, iconClear())
+            : h('kbd', { className: 'mp-kbd-esc' }, 'Esc'),
+          h('button', {
+            type: 'button',
+            className: 'mp-icon-btn',
+            title: tr('picker.close'),
+            'aria-label': tr('picker.close'),
+            onClick: closeModal,
+          }, iconClose(15)),
+        ),
+        // Body
+        h('div', { className: 'mp-body' },
+          h('aside', {
+            className: 'mp-rail',
+            onClick: (e) => {
+              if (hiddenPopOpen && !e.target.closest('.mp-rail-footer')) setHiddenPopOpen(false)
             },
-              h('span', { style: { display: 'flex' } }, iconEyeOff(13)),
-              h('span', { className: 'mp-nav-label' }, tr('picker.hiddenProviders')),
-              h('span', { className: 'mp-count' }, counts.hiddenGroups.length),
+          },
+            h('div', { className: 'mp-rail-scroll' }, railNodes),
+            h('div', { className: 'mp-rail-footer' },
+              hiddenPop,
+              h('button', {
+                type: 'button',
+                className: 'mp-hidden-toggle',
+                'aria-expanded': hiddenPopOpen ? 'true' : 'false',
+                onClick: () => setHiddenPopOpen(o => !o),
+              },
+                h('span', { style: { display: 'flex' } }, iconEyeOff(13)),
+                h('span', { className: 'mp-nav-label' }, tr('picker.hiddenProviders')),
+                h('span', { className: 'mp-count' }, counts.hiddenGroups.length),
+              ),
             ),
           ),
-        ),
-        h('section', { className: 'mp-main' },
-          h('div', { className: 'mp-subbar' },
-            h('div', { className: 'mp-scope-title' },
-              h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, subTitle),
-              h('span', { className: 'mp-scope-sub' }, subInfo),
+          h('section', { className: 'mp-main' },
+            h('div', { className: 'mp-subbar' },
+              h('div', { className: 'mp-scope-title' },
+                h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, subTitle),
+                h('span', { className: 'mp-scope-sub' }, subInfo),
+              ),
+              h('div', { className: 'mp-subbar-right' },
+                trimmedQuery && scope.startsWith('prov:')
+                  ? h('label', { className: 'mp-scope-check' },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: searchInCurrentProvider,
+                        onChange: (e) => { setSearchInCurrentProvider(e.target.checked); setHighlightedKey(null) },
+                      }),
+                      tr('picker.onlyCurrentProvider'),
+                    )
+                  : null,
+              ),
             ),
-            h('div', { className: 'mp-subbar-right' },
-              trimmedQuery && scope.startsWith('prov:')
-                ? h('label', { className: 'mp-scope-check' },
-                    h('input', {
-                      type: 'checkbox',
-                      checked: searchInCurrentProvider,
-                      onChange: (e) => { setSearchInCurrentProvider(e.target.checked); setHighlightedKey(null) },
-                    }),
-                    tr('picker.onlyCurrentProvider'),
-                  )
-                : null,
-            ),
+            ...banners,
+            h('div', { ref: listRef, className: 'mp-list', role: 'listbox', 'aria-label': tr('picker.dialogTitle') }, listContent),
           ),
-          ...banners,
-          h('div', { ref: listRef, className: 'mp-list', role: 'listbox', 'aria-label': tr('picker.dialogTitle') }, listContent),
         ),
-      ),
-      // Footer
-      h('div', { className: 'mp-footer' },
-        h('span', { className: 'mp-footer-cur' }, footerCur),
-        h('span', { className: 'mp-keys' },
-          h('span', null, h('kbd', null, '↑↓'), tr('picker.keyMove')),
-          h('span', null, h('kbd', null, '↵'), tr('picker.keySelect')),
-          h('span', null, h('kbd', null, 'Ctrl'), '+', h('kbd', null, 'D'), tr('picker.keyStar')),
-          h('span', null, h('kbd', null, 'Esc'), tr('picker.keyClose')),
+        // Footer
+        h('div', { className: 'mp-footer' },
+          h('span', { className: 'mp-footer-cur' }, footerCur),
+          h('span', { className: 'mp-keys' },
+            h('span', null, h('kbd', null, '↑↓'), tr('picker.keyMove')),
+            h('span', null, h('kbd', null, '↵'), tr('picker.keySelect')),
+            h('span', null, h('kbd', null, 'Ctrl'), '+', h('kbd', null, 'D'), tr('picker.keyStar')),
+            h('span', null, h('kbd', null, 'Esc'), tr('picker.keyClose')),
+          ),
         ),
       ),
     ),
