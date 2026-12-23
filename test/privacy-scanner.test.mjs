@@ -119,6 +119,7 @@ test('personal social links and contact handles are detected while public projec
     '/Users/<name>/project',
     '/home/runner/work/project',
     'owner: visitor@users.noreply.github.com',
+    'plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.2',
   ]) {
     assert.deepEqual(scanText(safe), [], `should allow ${safe}`)
   }

@@ -2,6 +2,21 @@
 
 本项目的所有重要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.2] - 2026-12-23
+
+分发包名调整版本；UI、交互、架构与运行时行为与 v0.1.1 一致，非破坏性补丁升级。
+
+### Changed
+
+- **npm 作用域包名**：公共 npm 上不带作用域的 `dsh-model-picker` 已被其他项目占用，本插件改用唯一作用域包名 **`@iaiflaw/dsh-model-picker`**（npm 用户 `iaiflaw` 的作用域）；`package.json` 的 `name`、`cordis.patch.yml` 的 bundle 模块名同步更新，版本号升至 **`0.1.2`**，增加 `publishConfig.access: "public"`。
+- **简化其他设备安装**：README/README.en 新增 npm 安装方式：`plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.2`（或省略版本安装 latest）；由 DSH 通过 pnpm 从 registry 安装到 profile，**无需克隆、下载 zip、`npm install` 或本地构建**。GitHub 克隆、Release zip/tgz 与本地 `link:` 方式保留；本地 `link:` 依赖键改为作用域包名，旧不带作用域的本地包 `dsh-model-picker` 需先移除避免重复占用槽位。
+- `scripts/check-pack.mjs` 增加一致性检查：`package.json` 必须保持 `@iaiflaw/dsh-model-picker` 且 `publishConfig.access === 'public'`，`cordis.patch.yml` 的 bundle 行 `name` 必须与包名一致。
+
+### Added
+
+- 包发布到公共 npm registry：**`@iaiflaw/dsh-model-picker@0.1.2`**（npm 页面：https://www.npmjs.com/package/@iaiflaw/dsh-model-picker）；由维护者 `npm login` 后手动发布，CI 不自动执行 npm publish。
+- GitHub 对应发布 `v0.1.2` tag 与 Release（zip/tgz 资产），CI 继续以 Ubuntu + Windows × Node 22 + Node 24 验证。
+
 ## [0.1.1] - 2026-12-23
 
 v0.1.0 开源发布后的质量审查与加固版本。保持现有 UI、交互、架构与功能不变，不包含破坏性变更。
@@ -60,5 +75,6 @@ v0.1.0 开源发布后的质量审查与加固版本。保持现有 UI、交互�
 - 12 张实际插件 CSS + 虚构示例数据的发布截图与独立预览页 `docs/preview.html`。
 - 初始 20 项 `node:test` 测试、隐私扫描脚本与 GitHub Actions 之前的本地检查流程。
 
+[0.1.2]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.2
 [0.1.1]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.1
 [0.1.0]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.0

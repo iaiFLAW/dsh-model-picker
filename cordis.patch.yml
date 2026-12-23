@@ -2,4 +2,4 @@
 # One minimal Host row; the browser half is loaded via `dsh.client` in package.json.
 - insert:
     - id: model-picker
-      name: dsh-model-picker
+      name: '@iaiflaw/dsh-model-picker'

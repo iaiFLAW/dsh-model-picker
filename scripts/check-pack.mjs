@@ -85,6 +85,11 @@ if (pkg.dsh?.client?.platform !== 'web') fail('package.json dsh.client.platform 
 if (!Array.isArray(pkg.dsh?.client?.inject) || !pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-model-selection')) fail('official model-selection client dependency missing from dsh.client.inject')
 if (!pkg.engines?.node || !pkg.engines?.dsh) fail('package.json engines.node and engines.dsh are required')
 if (pkg.private === true) fail('package.json must not be private')
+if (pkg.name !== '@iaiflaw/dsh-model-picker') fail('package.json name must stay @iaiflaw/dsh-model-picker (the unscoped npm name is owned by another project)')
+if (pkg.publishConfig?.access !== 'public') fail('package.json publishConfig.access must be public for scoped publishing')
+const patchText = read('cordis.patch.yml')
+const patchName = /^\s*name:\s*['"]?([^\s'"]+)['"]?\s*$/m.exec(patchText)?.[1]
+if (patchName !== pkg.name) fail(`cordis.patch.yml bundle row name (${patchName || 'missing'}) must match package.json name (${pkg.name})`)
 
 const license = read('LICENSE')
 for (const fragment of [

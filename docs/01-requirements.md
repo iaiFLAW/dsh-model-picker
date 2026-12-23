@@ -1,6 +1,6 @@
 # dsh-model-picker 需求规格书（v1.2 紧凑胶囊与动效定稿）
 
-> 状态：已完成开发、实机验证与 v0.1.1 开源发布质量加固；v1.1 将推理档位移出模型弹窗，v1.2 进一步把「模型胶囊 + 推理胶囊」合并为单一「模型 · 档位 ⌄」胶囊（左区选模型、右区切档位），为模型弹窗补齐与推理轨道一致的平滑展开/收起动效；v0.1.1 加固并发偏好合并、隐私门禁、依赖缺失降级、CI 与打包检查（第 10 节）。本文件顶部及第 8、9、10 节优先于旧版交互描述。
+> 状态：已完成开发、实机验证、v0.1.1 开源发布质量加固与 v0.1.2 作用域 npm 包分发；v1.1 将推理档位移出模型弹窗，v1.2 进一步把「模型胶囊 + 推理胶囊」合并为单一「模型 · 档位 ⌄」胶囊（左区选模型、右区切档位），为模型弹窗补齐与推理轨道一致的平滑展开/收起动效；v0.1.1 加固并发偏好合并、隐私门禁、依赖缺失降级、CI 与打包检查（第 10 节）；v0.1.2 改用唯一作用域包名 `@iaiflaw/dsh-model-picker` 发布 npm（第 11 节）。本文件顶部及第 8–11 节优先于旧版交互描述。
 > 包名：`dsh-model-picker` ｜ 许可：MIT ｜ 目标运行环境：DSH `0.3.x`（Web / Desktop 客户端）
 
 ## 1. 背景与问题定义
@@ -122,7 +122,7 @@
 1. **阶段 1（已完成）**：需求定稿（本文档）。
 2. **阶段 2（已完成）**：交付 `docs/prototype.html`（初版方向 A 视觉原型，历史留档；最终交互以第 8 节 v1.1 为准），用户确认布局与交互细节。
 3. **阶段 3（已完成）**：实现插件包 → 在本机 profile 中停用 `dsh-model-master`、以 `link:` 挂载 `dsh-model-picker` → 实测验证并截图；v1.1 已按反馈完成独立推理胶囊改造并重新实测。
-4. **阶段 4（已完成）**：`README.md`（中英）+ `LICENSE` (MIT) + 隐私扫描 + 干净 git 提交；已推送到 GitHub 公开仓库 `iaiFLAW/dsh-model-picker`，发布 `v0.1.0` 与 `v0.1.1` 的 tag / Release。
+4. **阶段 4（已完成）**：`README.md`（中英）+ `LICENSE` (MIT) + 隐私扫描 + 干净 git 提交；已推送到 GitHub 公开仓库 `iaiFLAW/dsh-model-picker`，发布 `v0.1.0`、`v0.1.1` 与 `v0.1.2` 的 tag / Release；`v0.1.2` 同时以作用域名 `@iaiflaw/dsh-model-picker` 发布到 npm。
 
 ## 8. v1.1 交互优化修订记录（2026-12-23）
 
@@ -163,3 +163,13 @@ v0.1.0 发布后的非破坏性质量加固，UI、交互、架构与功能保�
 4. **DSH 0.3.0-rc.4 接口核查与安全降级**：确认 `conversation.input.model` 槽位、`ModelDirectoryResolver`/`ModelDirectory`、`sessions.subagentAddress` 与 `useDocumentPortal` 的当前契约；官方 `modelDirectories` 缺失时不注册槽位不抛错；`directoryFor`/store/`load`/`select` 畸形或抛错时返回禁用的无副作用占位；`package.json` 增加 `engines.dsh`；README 明确官方模型选择插件必须保持启用并给出安装/卸载步骤。
 5. **CI / 打包**：新增 `.github/workflows/ci.yml`（Ubuntu + Windows × Node 22 + Node 24，fetch-depth: 0）运行构建产物一致性、语法、`npm pack --dry-run` 清单/许可证与 `npm test`；新增 `check:build`、`check:syntax`、`check:pack` scripts；`files` 含源码/脚本/测试/文档/截图，LICENSE 核验完整 MIT 文本。
 6. **响应式**：预览页在 390×844、360×640、320×568 视口实测胶囊、轨道与弹窗均在视口内；真实手机触摸未验证（如实保留为限制）。
+
+## 11. v0.1.2 作用域 npm 分发（2026-12-23）
+
+功能、UI、交互与运行时行为与 v0.1.1 完全一致，仅调整分发包名与发布渠道：
+
+1. npm 公共 registry 上裸名 `dsh-model-picker` 已被其他项目占用（已有 1.0.2），本插件不能使用该裸名发布；改用维护者 npm 作用域下的唯一包名 **`@iaiflaw/dsh-model-picker`**（npm 用户 `iaiflaw`，scope 可用）。`package.json` 的 `name`、`cordis.patch.yml` 中 bundle 行的 `name` 与 `publishConfig.access: "public"` 同步更新；版本升至 **`0.1.2`**。
+2. `scripts/check-pack.mjs` 增加包名/作用域/bundle 行模块名一致性断言（`cordis.patch.yml` 的 `name` 必须等于 `package.json` 的 `name`；`publishConfig.access` 必须为 `public`）。
+3. 其他设备可通过 DSH 的 `plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.2`（或省略版本安装 latest）直接由 pnpm 从 npm registry 安装，无需本地 clone、下载 zip、`npm install` 或本地构建；GitHub 克隆、Release 附件与本地 `link:` 方式仍保留，本地 `link:` 的依赖键改为作用域包名。
+4. 中英 README 与 CHANGELOG 更新：说明 npm 作用域包名、npm/Bundle 安装步骤、旧本地/GitHub 包名（`dsh-model-picker`）需先移除避免重复占用槽位、安装/卸载与官方插件必须保留。发布截图与 UI 不变。
+5. npm 发布由维护者在该次会话中完成 `npm login` 后手动执行 `npm publish --access public`（CI 不自动发布）；GitHub 侧发布对应 `v0.1.2` tag、Release 与 zip/tgz 资产。

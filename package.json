@@ -1,11 +1,14 @@
 {
-  "name": "dsh-model-picker",
-  "version": "0.1.1",
+  "name": "@iaiflaw/dsh-model-picker",
+  "version": "0.1.2",
   "description": "Clean, ad-free Spotlight model picker for DeepSeek Harness: one compact Model · Effort capsule (left switches model, right switches reasoning effort), provider sidebar, animated modal, favorites, recents and provider hiding. Zero telemetry, MIT.",
   "license": "MIT",
   "type": "module",
   "main": "./index.js",
   "homepage": "https://github.com/iaiFLAW/dsh-model-picker#readme",
+  "publishConfig": {
+    "access": "public"
+  },
   "bugs": {
     "url": "https://github.com/iaiFLAW/dsh-model-picker/issues"
   },

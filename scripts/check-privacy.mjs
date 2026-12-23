@@ -87,7 +87,7 @@ const RULES = [
   { name: 'personal-social-linkedin', re: /linkedin\.com\/in\/[A-Za-z0-9_-]+/gi },
   {
     name: 'personal-email',
-    re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g,
+    re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,
     allow: m => isPlaceholderEmail(m[0]),
   },
   { name: 'personal-qq-group', re: /(?:QQ群号?|QQ群|QQ号|qq群号?|qq号)\s*[:：]?\s*\d{5,12}/g },
