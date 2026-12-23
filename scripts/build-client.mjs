@@ -14,6 +14,13 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => fs.readFileSync(path.join(root, p), 'utf8')
+const pkg = JSON.parse(read('package.json'))
+if (typeof pkg.name !== 'string' || pkg.name.length === 0) {
+  throw new Error('package.json name must be a non-empty string')
+}
+// DSH 0.3.0-rc.4 keys client modules by the resolved package name. The
+// loader id is therefore package identity, not a product/brand string.
+const moduleIdLiteral = JSON.stringify(pkg.name)
 
 const protoHtml = read('docs/prototype.html')
 const styleMatch = protoHtml.match(/<style>([\s\S]*?)<\/style>/)
@@ -188,7 +195,7 @@ const banner = `/**
  * License: MIT.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-model-picker',
+  id: ${moduleIdLiteral},
   factory: (require) => {
     'use strict'
     const React = require('react')
@@ -336,6 +343,13 @@ const footer = `
  */
 export function buildArtifacts({ write = true } = {}) {
   const bundle = banner + logicSrc + '\n' + localesSrc + '\nconst NS = "dsh-model-picker"\nconst MODEL_PICKER_CSS = ' + JSON.stringify(cssPieces.join('\n')) + '\n\n' + runtimeSrc + '\n' + footer
+  const loaderIds = [...bundle.matchAll(/window\.__ModuleLoader__\.load\(\{\s*id:\s*(['"])(.*?)\1/g)].map(match => match[2])
+  if (loaderIds.length !== 1) {
+    throw new Error(`client.js must contain exactly one __ModuleLoader__.load call (found ${loaderIds.length})`)
+  }
+  if (loaderIds[0] !== pkg.name) {
+    throw new Error(`client.js __ModuleLoader__.load id must equal package.json.name (${JSON.stringify(pkg.name)}); got ${JSON.stringify(loaderIds[0])}`)
+  }
   const meta = {
     zh: { title: '模型选择器', description: '替代原生模型选择器的纯净面板：单一「模型 · 档位」胶囊（左侧选模型、右侧切推理）、渠道栏、收藏与最近使用、渠道隐藏，带平滑展开/收起动效，零广告零遥测。' },
     en: { title: 'Model Picker', description: 'A clean, ad-free Spotlight model picker for DeepSeek Harness: one compact Model · Effort capsule (click left for models, right for effort), provider rail, favorites, recents and provider hiding, with smooth open and close motion.' },

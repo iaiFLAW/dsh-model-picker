@@ -2,6 +2,20 @@
 
 本项目的所有重要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.4] - 2026-12-23
+
+浏览器客户端模块身份修复；0.1.3 已发布且不可覆盖，本补丁取代 0.1.3 的 npm 安装包，紧凑模式模型名可见性修复完整保留。
+
+### Fixed
+
+- **npm 0.1.3 原包的浏览器模块 ID 与作用域包名不一致**：`0.1.3` 已把 `package.json.name`、`cordis.patch.yml` 与 npm 包名改为 `@iaiflaw/dsh-model-picker`，但 `scripts/build-client.mjs` 生成的 `window.__ModuleLoader__.load({ id: ... })` 仍写死旧名 `dsh-model-picker`（沿自未改名前版本）。DSH `0.3.0-rc.4` 以解析后的包名作为客户端模块身份，因此全新安装 0.1.3 后虽然 `plugin_manager` 返回 `enabled: true`、`application: applied`、`warnings: []`，实时 `conversation.input.model` 槽位却只有官方选择器生效，插件胶囊未注册（不是 npm 安装失败）。现在生成脚本从 `package.json.name` 读取模块 ID 并动态输出 `id: "@iaiflaw/dsh-model-picker"`；重建后的 `client.js` 注册名与包名完全一致，Host 入口、locale 命名空间 `dsh-model-picker`、槽位 `priority: -1` 与全部 UI/交互逻辑保持不变。
+
+### Added
+
+- **构建/打包/测试三层断言**：`buildArtifacts()` 在生成后断言 `client.js` 中恰有一个 `__ModuleLoader__.load` 且其 `id === package.json.name`（不一致时直接抛错，`npm run build`/`check:build` 均会失败）；`check:pack` 对实际打包的 `client.js` 再做同一断言；`test/client-bundle.test.mjs` 的 Node VM harness 以 `package.json.name` 校验 `__ModuleLoader__` 注册 ID，并新增独立回归（`id === '@iaiflaw/dsh-model-picker'`、不等于旧 `dsh-model-picker`、注册调用唯一、Host 入口仍以 `priority: -1` 占用 `conversation.input.model`）。
+- 中英文 README 与 `docs/01-requirements.md` 第 13 节记录模块身份修复与三层校验；版本/安装命令升至 `0.1.4`。
+- 真实安装闭环：修复后通过本地/registry 安装验证插件在 `conversation.input.model` 槽位为 `priority: -1`、`active: true`，官方触发器 `priority: 0`、`active: false`（官方插件仍保持启用作为依赖），复用 0.1.3 已有的容器分级/模型名可见性 CSS 修复。
+
 ## [0.1.3] - 2026-12-23
 
 窄窗口模型名可见性补丁；无破坏性变更。0.1.2 已在此前发布并占用，npm 版本不可复用、已发布 tag/Release 不改写，因此本次修复使用 0.1.3。
@@ -90,6 +104,7 @@ v0.1.0 开源发布后的质量审查与加固版本。保持现有 UI、交互�
 - 12 张实际插件 CSS + 虚构示例数据的发布截图与独立预览页 `docs/preview.html`。
 - 初始 20 项 `node:test` 测试、隐私扫描脚本与 GitHub Actions 之前的本地检查流程。
 
+[0.1.4]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.4
 [0.1.3]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.3
 [0.1.2]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.2
 [0.1.1]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.1

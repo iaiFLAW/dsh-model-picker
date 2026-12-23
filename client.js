@@ -6,7 +6,7 @@
  * License: MIT.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-model-picker',
+  id: "@iaiflaw/dsh-model-picker",
   factory: (require) => {
     'use strict'
     const React = require('react')

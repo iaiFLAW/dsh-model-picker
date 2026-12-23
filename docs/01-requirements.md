@@ -1,7 +1,7 @@
 # dsh-model-picker 需求规格书（v1.2 紧凑胶囊与动效定稿）
 
-> 状态：已完成开发、实机验证、v0.1.1 开源发布质量加固、v0.1.2 作用域 npm 包分发与 v0.1.3 紧凑模式模型名修复；v1.1 将推理档位移出模型弹窗，v1.2 进一步把「模型胶囊 + 推理胶囊」合并为单一「模型 · 档位 ⌄」胶囊（左区选模型、右区切档位），为模型弹窗补齐与推理轨道一致的平滑展开/收起动效；v0.1.1 加固并发偏好合并、隐私门禁、依赖缺失降级、CI 与打包检查（第 10 节）；v0.1.2 改用唯一作用域包名 `@iaiflaw/dsh-model-picker` 发布 npm（第 11 节）；v0.1.3 修复 DSH `data-model-compact` 导致窄窗口模型名消失、加入插件自有容器查询分级并验证真实 DSH 窄窗口/长模型名/无档位/亮暗主题（第 12 节）。本文件顶部及第 8–12 节优先于旧版交互描述。
-> 包名：`dsh-model-picker` ｜ 许可：MIT ｜ 目标运行环境：DSH `0.3.x`（Web / Desktop 客户端）
+> 状态：已完成开发、实机验证、v0.1.1 开源发布质量加固、v0.1.2 作用域 npm 包分发、v0.1.3 紧凑模式模型名修复与 v0.1.4 浏览器 ModuleLoader 身份修复；v1.1 将推理档位移出模型弹窗，v1.2 进一步把「模型胶囊 + 推理胶囊」合并为单一「模型 · 档位 ⌄」胶囊（左区选模型、右区切档位），为模型弹窗补齐与推理轨道一致的平滑展开/收起动效；v0.1.1 加固并发偏好合并、隐私门禁、依赖缺失降级、CI 与打包检查（第 10 节）；v0.1.2 改用唯一作用域包名 `@iaiflaw/dsh-model-picker` 发布 npm（第 11 节）；v0.1.3 修复 DSH `data-model-compact` 导致窄窗口模型名消失、加入插件自有容器查询分级并验证真实 DSH 窄窗口/长模型名/无档位/亮暗主题（第 12 节）。本文件顶部及第 8–13 节优先于旧版交互描述。第 13 节记录 v0.1.4 修复。
+> 包名：`@iaiflaw/dsh-model-picker` ｜ 许可：MIT ｜ 目标运行环境：DSH `0.3.x`（Web / Desktop 客户端）
 
 ## 1. 背景与问题定义
 
@@ -49,7 +49,7 @@
 | 维度 | 方案 | 已核实依据 |
 | --- | --- | --- |
 | 接管位置 | 只注册 `conversation.input.model` 单一槽位，**`priority: -1`** | `SlotCore` 对 `single` 槽位按 priority 升序取最小者渲染；官方 `ModelSelect` 默认 `priority: 0`。声明同名 `children`（`.label` / `.options` / `.pane`）保证子槽位不丢。不碰 `conversation.input.right`。**绝不禁用 `@deepseek-ai/dsh-client-ui-model-selection` 包本身**（它的 `apply` 还提供 `ModelDirectoryResolver` 目录同步服务与 `/model` 斜杠命令，保留它可让 `/model` 原生命令零成本继续可用）。 |
-| 打包形态 | **纯客户端插件 + 极简 Host 空壳**（或仅声明 entry 的 Host `index.js`），`window.__ModuleLoader__.load` 原生工厂函数，零构建工具、纯 `React.createElement` | 已验证的本地纯客户端插件结构；`package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`），`cordis.patch.yml` 仅一条 `insert`（`id: model-picker`, `name: @iaiflaw/dsh-model-picker`）。安装即生效，无需 esbuild/vite。 |
+| 打包形态 | **纯客户端插件 + 极简 Host 空壳**（或仅声明 entry 的 Host `index.js`），`window.__ModuleLoader__.load` 原生工厂函数，零构建工具、纯 `React.createElement` | 已验证的本地纯客户端插件结构；`package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`），`cordis.patch.yml` 仅一条 `insert`（`id: model-picker`, `name: @iaiflaw/dsh-model-picker`）。ModuleLoader id 由 `scripts/build-client.mjs` 从 `package.json.name` 动态读取并三层断言（0.1.4 起，不能写死旧名）；安装即生效，无需 esbuild/vite。 |
 | 模型目录 | 直接使用槽位注入的 `directory` store（`subscribe` / `getSnapshot`）、`load()`、`select(selection)`、`available` | 官方 `ModelDirectoryResolver` 已自动监听 `llm/adapters-updated`、`models-updated`、`settings/document-updated`、`credentials/*` 事件，切换时底层调用正确的 `remote.session.selectModel` 或 `subagents.selectModelByUser` 并同步会话投影。 |
 | Props 对齐 | 接收 `{ locked, available, directory, load, select, resolveText, t }`（子槽位用 `renderSlot` 渲染） | 与官方 `ModelSelect` 入参完全一致，保证「保持屏幕常亮/移动设备标签」等外层 wrapper 传入的 `locked` 生效。 |
 | 触发器胶囊 | **单一「模型 · 档位」胶囊**：左区始终显示模型显示名，点击打开模型弹窗；细点 `·` 分隔；右区显示强度条图标 + 当前档位短标签 + 单一下拉箭头，点击在胶囊上方 4px 展开悬浮胶囊轨道；无推理能力模型只显示左区和箭头 | 外层 `.mp-combo` 总高 30px、基础上限 `min(360px, 60vw, calc(100cqw - 48px))`；**不读取**宿主 `--dsh-composer-model-text-display` / `--dsh-composer-model-icon-display` 或 `data-model-compact`。`.mp-combo-model-label` 固定 `display:inline-block` 并保留 ellipsis/nowrap；`.mp-combo-model-icon` 固定 `display:none`。插件自有 `@container` 两档（见第 12 节）：宿主输入框行内容宽 ≥588px 时为 `min(360px, 60vw, max(182px, calc(100cqw - 406px)))`（满宽 654px 行上限 248px）；446–460px 时为 `clamp(182px, calc(100cqw - 264px), 196px)`。模型名先省略且 182px 下限保留可辨识前缀；更窄时宿主工具栏自然换行、保留更完整模型名。 |
@@ -197,3 +197,18 @@ v0.1.0 发布后的非破坏性质量加固，UI、交互、架构与功能保�
    - 生成中/锁定预留态：`locked=true` 的组件回归断言模型标签仍在、按钮 disabled；DSH 宿主在真正 activity/生成时隐藏整个 `.standardControls`（模型槽位随官方模型选择器一同隐藏，显示活动/停止控件），属宿主既有行为，与本次 CSS 修复无关；该隐藏逻辑经 `InputBar.tsx` 源码与宿主 DOM 结构核查（未在真实生成流期间抓取胶囊画面，因为胶囊本身由宿主隐藏）；恢复空闲后胶囊与模型名正常显示。
    - 亮暗主题：通过真实 DSH 的 `prefers-color-scheme` 亮/暗两种模式测试；暗色下文字/背景正常切换，名称可见性、档位折叠与亮色一致；未截图公开真实会话。
 6. 版本与分发：**0.1.2 已在此前发布并占用，npm 版本不可复用、GitHub 已发布 tag/Release 不改写**，因此本次补丁按语义化版本升至 **0.1.3** 并发布 npm `@iaiflaw/dsh-model-picker@0.1.3`、GitHub tag `v0.1.3` / Release 与归档。
+
+
+## 13. v0.1.4 浏览器 ModuleLoader 身份修复（2026-12-23）
+
+**问题（由实际安装 Agent 在另一台设备发现并验证）**：v0.1.3 已把 npm 包名、`package.json.name` 与 `cordis.patch.yml` 的 bundle 行改为作用域名 `@iaiflaw/dsh-model-picker`，但 `scripts/build-client.mjs` 生成的 `window.__ModuleLoader__.load({ id: ... })` 仍写死旧的不带作用域名 `dsh-model-picker`。DSH `0.3.0-rc.4` 使用**解析后的包名**作为客户端模块身份；全新安装 npm `@iaiflaw/dsh-model-picker@0.1.3` 后 `plugin_manager` 虽返回 `enabled: true`、`application: applied`、`warnings: []`，实时 `conversation.input.model` 槽位却只有官方选择器（`priority: 0`）生效，插件（应为 `priority: -1`）没有注册；不是 npm 安装失败，也不只是视觉/CSS 问题。
+
+**修复**：
+
+1. `scripts/build-client.mjs` 在模块顶层读取并校验 `package.json.name`（非空字符串），构造 `moduleIdLiteral = JSON.stringify(pkg.name)`，模板生成 `window.__ModuleLoader__.load({ id: ${moduleIdLiteral}, factory... })`，实际产物为 `id: "@iaiflaw/dsh-model-picker"`（作用域包名）。保留 locale 命名空间 `NS = "dsh-model-picker"` 与 Host `index.js` 的 `name = "model-picker"`（两者不是 ModuleLoader 包身份，不需要也不应跟包名一起改写）。
+2. **三层断言**：
+   - `buildArtifacts()` 在拼装 `client.js` 后断言 `window.__ModuleLoader__.load` 注册调用恰好 1 处，且解析出的 `id === pkg.name`；不一致时直接抛错（`npm run build` / `check:build` 均会失败）。
+   - `scripts/check-pack.mjs` 对发布包清单中的 `client.js` 再断言同一等式（恰 1 处、id 等于 package.json.name），防止源码与打包产物脱节。
+   - `test/client-bundle.test.mjs`：VM sandbox 的 `__ModuleLoader__` 注册检查改为 `assert.equal(sandbox.__mod.id, packageJson.name)`；新增独立回归 `browser bundle registers under package.json.name ...` 断言 `window.__ModuleLoader__.load` 唯一注册 id 等于 package.json.name 且等于包名、不等于旧 id `dsh-model-picker`；仍验证 factory/Host 行为：`conversation.input.model`、`priority: -1`、locale `dsh-model-picker` 等原有断言保留。
+3. **版本**：0.1.3 已发布且不可覆盖（npm 版本不可变、GitHub 已发布 tag/Release 不改写），因此按补丁版本升至 **0.1.4**；保留 0.1.3 的紧凑模式模型名可见性修复（第 12 节）及所有既有功能，仅修复浏览器模块身份与相应测试/文档/发布。旧 `v0.1.2`/`v0.1.3` tag、Releases、npm tarball 与归档均保留。
+4. **验证**：本地 `npm run verify` 通过（新增该回归后测试数 40/40）；构建后的 `client.js` 顶层 `window.__ModuleLoader__.load({ id: "@iaiflaw/dsh-model-picker", ... })` 与 package.json.name、cordis.patch.yml 行名一致；`npm pack`/全新安装副本在 VM harness 与独立断言中注册身份正确。实际安装 Agent 临时补丁同机验证：槽位 `conversation.input.model` 中插件 `priority: -1`、`active: true`，官方触发器 `priority: 0`、`active: false`（官方插件仍保持启用作为依赖），新版胶囊显示、窄输入区模型名按预期 `DeepSeek V4.1 Fla…` 截断且档位 `Max` 可见。发布后本机（从 npm registry 安装 0.1.4）与全新目录模拟安装再复验一次，确保不是旧缓存/手动补丁的假阳性。

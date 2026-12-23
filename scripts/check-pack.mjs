@@ -90,6 +90,10 @@ if (pkg.publishConfig?.access !== 'public') fail('package.json publishConfig.acc
 const patchText = read('cordis.patch.yml')
 const patchName = /^\s*name:\s*['"]?([^\s'"]+)['"]?\s*$/m.exec(patchText)?.[1]
 if (patchName !== pkg.name) fail(`cordis.patch.yml bundle row name (${patchName || 'missing'}) must match package.json name (${pkg.name})`)
+const clientText = read('client.js')
+const loaderIds = [...clientText.matchAll(/window\.__ModuleLoader__\.load\(\{\s*id:\s*(['"])(.*?)\1/g)].map(match => match[2])
+if (loaderIds.length !== 1) fail(`client.js must contain exactly one __ModuleLoader__.load call (found ${loaderIds.length})`)
+else if (loaderIds[0] !== pkg.name) fail(`client.js __ModuleLoader__.load id (${loaderIds[0]}) must match package.json name (${pkg.name})`)
 
 const license = read('LICENSE')
 for (const fragment of [

@@ -6,7 +6,7 @@
 
 当你配置了十几个 Provider、几十个模型时，原生的二级菜单和带推广/广告位、测速延迟的第三方选择器都会变得很笨重。`dsh-model-picker` 只专注一件事：**让你在三秒内找到并切换想用的模型和推理档位**。
 
-> 当前版本：**v0.1.3**，npm 作用域包名 **`@iaiflaw/dsh-model-picker`**。本插件只替换输入框的模型选择 UI，**不修改 DSH 核心**，并且**依赖官方模型选择插件保持启用**（详见[兼容性与官方依赖](#兼容性与官方依赖已验证)）。
+> 当前版本：**v0.1.4**，npm 作用域包名 **`@iaiflaw/dsh-model-picker`**。本插件只替换输入框的模型选择 UI，**不修改 DSH 核心**，并且**依赖官方模型选择插件保持启用**（详见[兼容性与官方依赖](#兼容性与官方依赖已验证)）。
 
 ## 界面预览
 
@@ -66,7 +66,7 @@
 在另一台设备的 DSH 会话里让 Agent 执行：
 
 ```
-plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.3
+plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.4
 ```
 
 或安装 npm 上最新版：
@@ -82,7 +82,7 @@ plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker
 ```bash
 git clone https://github.com/iaiFLAW/dsh-model-picker.git
 # 或固定到已验证的版本
-git clone --branch v0.1.3 https://github.com/iaiFLAW/dsh-model-picker.git
+git clone --branch v0.1.4 https://github.com/iaiFLAW/dsh-model-picker.git
 ```
 
 在 DSH 中进入插件管理，或通过 `plugin_manager` 的 `install_bundle` 传入克隆目录的绝对路径：
@@ -95,7 +95,7 @@ plugin_manager action=install_bundle target=<绝对路径>/dsh-model-picker
 
 ### 方式 C：从 GitHub Release 下载
 
-从 [Releases](https://github.com/iaiFLAW/dsh-model-picker/releases) 下载 `dsh-model-picker-v0.1.3.zip` 或 `.tgz`，解压到任意本地目录（压缩包顶层是 `dsh-model-picker/`），然后在 DSH 插件管理中选择该目录，或使用上面的 `install_bundle` 命令指向解压后的目录。
+从 [Releases](https://github.com/iaiFLAW/dsh-model-picker/releases) 下载 `dsh-model-picker-v0.1.4.zip` 或 `.tgz`，解压到任意本地目录（压缩包顶层是 `dsh-model-picker/`），然后在 DSH 插件管理中选择该目录，或使用上面的 `install_bundle` 命令指向解压后的目录。
 
 ### 方式 D：本地开发目录 `link:`
 
@@ -119,7 +119,7 @@ plugin_manager action=install_bundle target=<绝对路径>/dsh-model-picker
 1. 确认 DSH 已启用的插件中 **`@deepseek-ai/dsh-client-ui-model-selection`（官方模型选择）仍在启用**；如果之前停用过它，请恢复启用。
 2. 确认其他替换 `conversation.input.model` 的选择器插件已停用。
 3. 重启 DSH Desktop 或在 Web 窗口刷新（Ctrl+R）；输入框右侧应出现一颗「模型名 · ▥ Max ⌄」胶囊。点击左区应打开双栏模型面板，点击右区应紧贴胶囊展开推理轨道。
-4. 若胶囊未出现：检查插件管理里 `@iaiflaw/dsh-model-picker` 是否启用、版本是否为 0.1.3，以及官方插件是否启用。若同时存在旧的 `dsh-model-picker` 条目，请先移除旧条目。
+4. 若胶囊未出现：检查插件管理里 `@iaiflaw/dsh-model-picker` 是否启用、版本是否为 0.1.4，以及官方插件是否启用。若同时存在旧的 `dsh-model-picker` 条目，请先移除旧条目。
 
 ## 卸载与还原
 
@@ -167,6 +167,8 @@ npm run verify      # check:build → check:syntax → check:pack → npm test
 
 GitHub Actions（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在 push/PR 上以 **Ubuntu + Windows × Node 22 + Node 24** 矩阵自动执行上述检查；checkout 使用 `fetch-depth: 0`，确保隐私扫描覆盖完整 Git 历史。`check:pack` 核验的发布清单包括预构建 `client.js`、源码、脚本、测试、文档、`docs/preview.html` 与 12 张截图，许可证为完整 MIT 文本。
 
+**浏览器模块身份（v0.1.4 修复）**：DSH 0.3.0-rc.4 以解析后的包名作为客户端模块身份。`scripts/build-client.mjs` 现在从 `package.json.name` 读取并生成 `window.__ModuleLoader__.load({ id: "@iaiflaw/dsh-model-picker", ... })`，`buildArtifacts()` 在构建时断言注册调用唯一且 `id === package.json.name`；`check:pack` 再对打包产物作同一断言；`test/client-bundle.test.mjs` 的 VM harness 与独立回归同样校验。0.1.3 原包把 id 写死为旧名 `dsh-model-picker`，导致全新安装时插件不在实时槽位生效（安装本身成功），0.1.4 修复并取代它。locale 命名空间 `dsh-model-picker` 与 Host 入口 `name: model-picker` 保持不变。
+
 目录结构：
 
 - `index.js` — 极简 Host 端入口（不执行任何网络或 LLM 调用）。
@@ -179,7 +181,7 @@ GitHub Actions（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在 pu
 - `scripts/check-build.mjs` / `check-syntax.mjs` / `check-pack.mjs` — 构建产物一致性、语法、打包与许可证检查。
 - `scripts/check-privacy.mjs` — 发布前隐私门禁：覆盖全部 Git 跟踪/未忽略文本文件（含文档、原型、预览页、CI）、完整可达 Git 历史（blob 与 commit/tag 消息）、PNG/JPEG 元数据；拦截本机用户路径、私网地址、常见 Token/API Key、私人社交链接与联系方式；失败时只输出规则/位置/长度，**不回显匹配内容**。
 - `test/*.test.mjs` — 逻辑单测、客户端行为/并发/降级/响应式 CSS 测试、隐私扫描器回归测试。
-- `CHANGELOG.md` — 版本变更记录（v0.1.3 / v0.1.2 / v0.1.1 / v0.1.0）。
+- `CHANGELOG.md` — 版本变更记录（v0.1.4 / v0.1.3 / v0.1.2 / v0.1.1 / v0.1.0）。
 - `docs/preview.html` — 使用实际插件 CSS + 虚构数据的独立界面预览；`docs/screenshots/` 为发布截图。
 
 ## 隐私

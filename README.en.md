@@ -6,7 +6,7 @@ A **clean, ad-free, Spotlight-style model picker** for [DeepSeek Harness](https:
 
 When you have a dozen providers and dozens of models configured, nested dropdown menus and ad-heavy or benchmark-laden pickers get in the way. `dsh-model-picker` does one thing well: **switch models and reasoning effort in three seconds.**
 
-> Current version: **v0.1.3**, published to npm as the scoped package **`@iaiflaw/dsh-model-picker`**. This plugin only replaces the model-picker UI in the composer. It **does not modify DSH core**, and it **requires the official model-selection plugin to stay enabled** (see [Compatibility & official dependency](#compatibility--official-dependency-verified)).
+> Current version: **v0.1.4**, published to npm as the scoped package **`@iaiflaw/dsh-model-picker`**. This plugin only replaces the model-picker UI in the composer. It **does not modify DSH core**, and it **requires the official model-selection plugin to stay enabled** (see [Compatibility & official dependency](#compatibility--official-dependency-verified)).
 
 ## Preview
 
@@ -67,7 +67,7 @@ When you have a dozen providers and dozens of models configured, nested dropdown
 On another device, ask the DSH Agent in a session to run:
 
 ```
-plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.3
+plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.4
 ```
 
 Or install the latest npm release:
@@ -83,7 +83,7 @@ If that device already has the old unscoped local/GitHub package `dsh-model-pick
 ```bash
 git clone https://github.com/iaiFLAW/dsh-model-picker.git
 # or pin the verified release
-git clone --branch v0.1.3 https://github.com/iaiFLAW/dsh-model-picker.git
+git clone --branch v0.1.4 https://github.com/iaiFLAW/dsh-model-picker.git
 ```
 
 Open plugin management in DSH, or pass the cloned directory's absolute path to `install_bundle`:
@@ -96,7 +96,7 @@ The prebuilt `client.js` is committed, so **no `npm install` or build step is re
 
 ### Option C — download from GitHub Releases
 
-Download `dsh-model-picker-v0.1.3.zip` or `.tgz` from [Releases](https://github.com/iaiFLAW/dsh-model-picker/releases), extract it into any local directory (the top-level folder is `dsh-model-picker/`), then select that folder in DSH plugin management or point `install_bundle` at the extracted directory.
+Download `dsh-model-picker-v0.1.4.zip` or `.tgz` from [Releases](https://github.com/iaiFLAW/dsh-model-picker/releases), extract it into any local directory (the top-level folder is `dsh-model-picker/`), then select that folder in DSH plugin management or point `install_bundle` at the extracted directory.
 
 ### Option D — local `link:` in a profile
 
@@ -120,7 +120,7 @@ Add a link dependency and enable the bundle in `<profile>/package.json`:
 1. Confirm the official **`@deepseek-ai/dsh-client-ui-model-selection`** plugin is enabled; re-enable it if it was disabled earlier.
 2. Disable any other model-selector plugin replacing `conversation.input.model`.
 3. Restart DSH Desktop or refresh the Web window (Ctrl+R). A single `Model · ▥ Max ⌄` capsule should appear beside the composer. Left zone opens the two-pane model modal; right zone opens the effort rail 4px above the capsule.
-4. If no capsule appears, check plugin management for `@iaiflaw/dsh-model-picker` being enabled at version 0.1.3 and verify the official plugin is enabled. Remove any stale `dsh-model-picker` entry from the old distribution first.
+4. If no capsule appears, check plugin management for `@iaiflaw/dsh-model-picker` being enabled at version 0.1.4 and verify the official plugin is enabled. Remove any stale `dsh-model-picker` entry from the old distribution first.
 
 ## Uninstall & restore
 
@@ -168,6 +168,8 @@ npm run verify       # check:build -> check:syntax -> check:pack -> npm test
 
 GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same checks automatically on pushes/PRs across **Ubuntu + Windows × Node 22 + Node 24**. Checkout uses `fetch-depth: 0` so the privacy gate can inspect the complete Git history. `check:pack` verifies the package includes the prebuilt `client.js`, sources, scripts, tests, docs, `docs/preview.html` and all 12 screenshots, with complete MIT license text.
 
+**Browser module identity (fixed in v0.1.4)**: DSH 0.3.0-rc.4 keys client modules by the resolved package name. `scripts/build-client.mjs` now reads `package.json.name` and emits `window.__ModuleLoader__.load({ id: "@iaiflaw/dsh-model-picker", ... })`; `buildArtifacts()` asserts during the build that there is exactly one registration and its `id === package.json.name`; `check:pack` repeats the assertion on the packaged artifact; the `test/client-bundle.test.mjs` VM harness and dedicated regression verify it as well. The original 0.1.3 package hard-coded the legacy id `dsh-model-picker`, so a fresh install applied successfully but never registered in the live slot; 0.1.4 fixes and supersedes it. The locale namespace `dsh-model-picker` and Host entry `name: model-picker` are unchanged.
+
 - `src/logic.mjs` — pure filtering, ranking, search and preference helpers (unit tested directly).
 - `src/locales.mjs` — `zh` / `en` strings.
 - `src/runtime.js` — React view, shared preference sync, concurrency guards and safe-degradation adapter.
@@ -175,7 +177,7 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the
 - `scripts/check-build.mjs`, `check-syntax.mjs`, `check-pack.mjs` — generated-artifact, syntax and packaging/license checks.
 - `scripts/check-privacy.mjs` — release privacy gate over all Git-tracked/non-ignored text files (including docs, prototype, preview and CI), full reachable Git history (blobs plus commit/tag messages) and PNG/JPEG metadata; detects home paths, private network addresses, common tokens/API keys and personal social/contact links; failures only print rule/location/length with **matched content redacted**.
 - `test/*.test.mjs` — logic tests, client behavior/concurrency/degradation/responsive-CSS tests and privacy-scanner regression tests.
-- `CHANGELOG.md` — release history (v0.1.3 / v0.1.2 / v0.1.1 / v0.1.0).
+- `CHANGELOG.md` — release history (v0.1.4 / v0.1.3 / v0.1.2 / v0.1.1 / v0.1.0).
 - `docs/preview.html` — standalone preview using the actual plugin CSS with fictional data; `docs/screenshots/` holds the release images.
 
 ## Privacy

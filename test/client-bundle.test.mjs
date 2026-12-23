@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const clientSource = fs.readFileSync(path.join(root, 'client.js'), 'utf8')
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 
 function createReactHarness() {
   const instances = new Map()
@@ -244,7 +245,7 @@ function setupBundle(options = {}) {
     CSS: { escape: s => String(s) },
   }
   vm.runInNewContext(clientSource, sandbox, { filename: 'client.js' })
-  assert.equal(sandbox.__mod.id, 'dsh-model-picker')
+  assert.equal(sandbox.__mod.id, packageJson.name)
 
   const locale = {
     register: (ns, d) => { dicts.push({ ns, d }); return () => {} },
@@ -368,6 +369,21 @@ test('client.js registers priority -1 in conversation.input.model with NS locale
   assert.equal(typeof env.injected.resolveText, 'function')
   assert.equal(typeof env.injected.select, 'function')
   assert.equal(env.storage.getItem('dsh-model-picker:prefs:v1'), null)
+})
+
+test('browser bundle registers under package.json.name (DSH ModuleLoader identity), never the legacy unscoped id', () => {
+  const ids = [...clientSource.matchAll(/window\.__ModuleLoader__\.load\(\{\s*id:\s*(['"])(.*?)\1/g)].map(match => match[2])
+  assert.equal(ids.length, 1, 'exactly one ModuleLoader registration in client.js')
+  assert.equal(ids[0], packageJson.name, 'ModuleLoader id must equal the resolved scoped package name')
+  assert.equal(ids[0], '@iaiflaw/dsh-model-picker')
+  assert.notEqual(ids[0], 'dsh-model-picker', 'legacy v0.1.1 unscoped id would be rejected by DSH client loader')
+  // The module identity is distinct from the locale namespace and Host entry name.
+  assert.match(clientSource, /const NS = "dsh-model-picker"/)
+  // Verify the factory still loads through the same identity the host uses.
+  const env = setupBundle()
+  assert.equal(env.injected.available, true)
+  assert.equal(env.slotOptions.name, 'conversation.input.model')
+  assert.equal(env.slotOptions.priority, -1)
 })
 
 test('unified capsule: one pill with model and effort zones; model zone opens only model modal', () => {
