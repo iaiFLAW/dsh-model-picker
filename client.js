@@ -335,7 +335,6 @@ const zh = {
   'picker.restoreHint': '点击恢复渠道',
   'picker.restoreAll': '全部恢复',
   'picker.restoreProvider': '恢复显示',
-  'picker.providerHiddenToast': '已隐藏渠道（可在左下角「已隐藏渠道」恢复）',
   'picker.searching': '搜索“{q}”',
   'picker.matchCount': '{n} 个匹配',
   'picker.modelCount': '{n} 个模型',
@@ -358,12 +357,8 @@ const zh = {
   'picker.current': '当前',
   'picker.currentTitle': '当前使用',
   'picker.effortGroup': '推理档位',
-  'picker.effortCurrentHint': '（点击直接切换档位）',
-  'picker.effortOtherHint': '（以该档位切换到此模型）',
-  'picker.switching': '切换中…',
-  'picker.effortChangedToast': '已切换推理档位 · {effort}',
-  'picker.modelEnabledToast': '{model} 已启用',
-  'picker.footerCurrent': '当前：{group} / {model}{effort}',
+  'picker.reasoning': '推理',
+  'picker.footerCurrent': '当前：{group} / {model}',
   'picker.keyMove': '移动',
   'picker.keySelect': '切换',
   'picker.keyStar': '收藏',
@@ -397,7 +392,6 @@ const en = {
   'picker.restoreHint': 'Click a provider to restore',
   'picker.restoreAll': 'Restore all',
   'picker.restoreProvider': 'Restore',
-  'picker.providerHiddenToast': 'Provider hidden (restore it from "Hidden providers" at bottom-left)',
   'picker.searching': 'Search “{q}”',
   'picker.matchCount': '{n} matches',
   'picker.modelCount': '{n} models',
@@ -420,12 +414,8 @@ const en = {
   'picker.current': 'Current',
   'picker.currentTitle': 'Currently in use',
   'picker.effortGroup': 'Reasoning effort',
-  'picker.effortCurrentHint': ' (click to switch effort directly)',
-  'picker.effortOtherHint': ' (switch to this model with this effort)',
-  'picker.switching': 'Switching…',
-  'picker.effortChangedToast': 'Effort switched · {effort}',
-  'picker.modelEnabledToast': '{model} enabled',
-  'picker.footerCurrent': 'Current: {group} / {model}{effort}',
+  'picker.reasoning': 'Reasoning',
+  'picker.footerCurrent': 'Current: {group} / {model}',
   'picker.keyMove': 'Move',
   'picker.keySelect': 'Select',
   'picker.keyStar': 'Star',
@@ -442,7 +432,7 @@ const en = {
 }
 
 const NS = "dsh-model-picker"
-const MODEL_PICKER_CSS = ".mp-trigger { border: none; background: transparent; border-radius: var(--dsw-radius-sm); height: 28px; max-width: 360px; min-width: 0; display: inline-flex; align-items: center; gap: 5px; padding: 0 6px 0 8px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); cursor: pointer; transition: background .12s; }\n.mp-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.mp-trigger:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--dsw-alias-state-business-primary); }\n.mp-trigger-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }\n.mp-trigger-effort { color: var(--dsw-alias-label-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }\n.mp-trigger-effort::before { content: \"·\"; margin-right: 5px; }\n.mp-trigger-chevron { color: var(--dsw-alias-label-caption); flex: none; transition: transform .15s; display: flex; }\n.mp-trigger-chevron.open { transform: rotate(180deg); }\n.mp-busy-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-button-info-fill); animation: mpPulse 1s infinite ease-in-out; flex: none; }\n@keyframes mpPulse { 0%,100% { opacity: .3; } 50% { opacity: 1; } }\n.mp-overlay { position: fixed; inset: 0; z-index: 1200; background: var(--dsw-alias-bg-mask-1); backdrop-filter: blur(2px); display: flex; align-items: flex-start; justify-content: center; padding-top: max(36px, 13vh); }\n.mp-overlay[hidden] { display: none; }\n.mp-modal { width: min(780px, calc(100vw - 32px)); height: min(548px, calc(100dvh - 80px)); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); border-radius: var(--dsw-radius-lg); box-shadow: var(--dsw-elevation-prominent); border: 1px solid var(--dsw-alias-border-l1); display: flex; flex-direction: column; overflow: hidden; position: relative; outline: none; }\n.mp-modal--shake { animation: mpShake .24s ease-in-out; }\n@keyframes mpShake { 0%,100% { transform: translateX(0); } 30% { transform: translateX(-5px); } 70% { transform: translateX(5px); } }\n.mp-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none; }\n.mp-search-icon { color: var(--dsw-alias-label-tertiary); display: flex; flex: none; }\n.mp-search-input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--dsw-alias-label-primary); font-size: 15px; line-height: 24px; }\n.mp-search-input::placeholder { color: var(--dsw-alias-label-caption); }\n.mp-header-kbd { font-size: 11px; color: var(--dsw-alias-label-caption); border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; padding: 1px 6px; font-family: inherit; }\n.mp-icon-btn { width: 26px; height: 26px; border-radius: 7px; border: none; background: transparent; color: var(--dsw-alias-label-tertiary); display: grid; place-items: center; cursor: pointer; flex: none; }\n.mp-icon-btn:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }\n.mp-body { flex: 1; min-height: 0; display: flex; }\n.mp-rail { width: 202px; flex: none; border-right: 1px solid var(--dsw-alias-border-l1); background: color-mix(in srgb, var(--dsw-alias-bg-module-platform) 50%, var(--dsw-alias-bg-layer-1)); display: flex; flex-direction: column; min-height: 0; position: relative; }\n.mp-rail-scroll { flex: 1; overflow-y: auto; padding: 8px; min-height: 0; }\n.mp-nav-item { width: 100%; border: none; background: transparent; display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 8px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); cursor: pointer; text-align: left; margin-bottom: 1px; }\n.mp-nav-item:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.mp-nav-item.active { background: var(--dsw-alias-interactive-bg-active); color: var(--dsw-alias-label-primary); font-weight: 500; }\n.mp-nav-icon { width: 15px; height: 15px; display: flex; flex: none; color: var(--dsw-alias-label-tertiary); }\n.mp-nav-item.active .mp-nav-icon { color: var(--dsw-alias-button-info-fill); }\n.mp-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.mp-count { font-size: 11px; color: var(--dsw-alias-label-caption); flex: none; font-variant-numeric: tabular-nums; }\n.mp-rail-section { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--dsw-alias-label-caption); padding: 12px 9px 5px; }\n.mp-prov-row { position: relative; display: flex; align-items: center; }\n.mp-prov-btn { width: 100%; border: none; background: transparent; display: flex; align-items: center; gap: 7px; padding: 6px 30px 6px 9px; border-radius: 8px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); cursor: pointer; text-align: left; margin-bottom: 1px; }\n.mp-prov-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.mp-prov-btn.active { background: var(--dsw-alias-interactive-bg-active); color: var(--dsw-alias-label-primary); font-weight: 500; }\n.mp-prov-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dsw-alias-button-info-fill); flex: none; }\n.mp-prov-count { font-size: 11px; color: var(--dsw-alias-label-caption); flex: none; font-variant-numeric: tabular-nums; }\n.mp-prov-hide { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 23px; height: 23px; border-radius: 6px; border: none; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-tertiary); display: none; place-items: center; cursor: pointer; box-shadow: 0 0 0 1px var(--dsw-alias-border-l1); }\n.mp-prov-row:hover .mp-prov-hide, .mp-prov-hide:focus-visible { display: grid; }\n.mp-prov-row:hover .mp-prov-count, .mp-prov-row:has(.mp-prov-hide:focus-visible) .mp-prov-count { visibility: hidden; }\n.mp-prov-hide:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }\n.mp-rail-footer { flex: none; border-top: 1px solid var(--dsw-alias-border-l1); padding: 6px 8px; position: relative; }\n.mp-hidden-toggle { width: 100%; border: none; background: transparent; border-radius: 8px; display: flex; align-items: center; gap: 7px; padding: 6px 9px; font-size: 12px; color: var(--dsw-alias-label-tertiary); cursor: pointer; }\n.mp-hidden-toggle:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }\n.mp-hidden-pop { position: absolute; bottom: calc(100% + 4px); left: 8px; right: 8px; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; box-shadow: var(--dsw-elevation-panel); padding: 6px; z-index: 5; }\n.mp-hidden-pop[hidden] { display: none; }\n.mp-hidden-pop-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--dsw-alias-label-caption); padding: 2px 4px 6px; }\n.mp-link-btn { border: none; background: none; color: var(--dsw-alias-button-info-fill); font-size: 11px; cursor: pointer; padding: 0 2px; }\n.mp-hidden-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; border: none; background: none; padding: 5px 6px; border-radius: 6px; font-size: 12px; cursor: pointer; color: var(--dsw-alias-label-secondary); text-align: left; }\n.mp-hidden-item:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }\n.mp-hidden-item span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.mp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }\n.mp-subbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px 6px; flex: none; }\n.mp-scope-title { font-size: 12px; color: var(--dsw-alias-label-secondary); font-weight: 500; display: flex; align-items: center; gap: 6px; min-width: 0; }\n.mp-scope-sub { color: var(--dsw-alias-label-caption); font-weight: 400; font-size: 11px; white-space: nowrap; }\n.mp-subbar-right { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--dsw-alias-label-caption); flex: none; }\n.mp-scope-check { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--dsw-alias-label-tertiary); cursor: pointer; user-select: none; }\n.mp-scope-check input { margin: 0; accent-color: var(--dsw-alias-button-info-fill); }\n.mp-banner { margin: 2px 12px 6px; padding: 7px 10px; border-radius: 9px; font-size: 12px; line-height: 17px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex: none; }\n.mp-banner--error { background: var(--dsw-alias-interactive-bg-hover-danger); color: var(--dsw-alias-state-error-primary); }\n.mp-banner--warn { background: color-mix(in srgb, var(--dsw-static-amber-500) 12%, transparent); color: var(--dsw-alias-state-warn-label); }\n.mp-banner[hidden] { display: none; }\n.mp-banner-retry { border: none; background: none; color: inherit; font-weight: 600; cursor: pointer; padding: 0 2px; font-size: 12px; flex: none; }\n.mp-list { flex: 1; overflow-y: auto; padding: 2px 8px 8px; min-height: 0; scrollbar-color: var(--dsw-alias-scrollbar-bg-l2) transparent; }\n.mp-list::-webkit-scrollbar, .mp-rail-scroll::-webkit-scrollbar { width: 6px; }\n.mp-list::-webkit-scrollbar-thumb, .mp-rail-scroll::-webkit-scrollbar-thumb { background: var(--dsw-alias-scrollbar-bg-l2); border-radius: 3px; }\n.mp-group-head { font-size: 11px; color: var(--dsw-alias-label-caption); padding: 10px 10px 4px; font-weight: 500; }\n.mp-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; cursor: pointer; min-height: 50px; position: relative; outline: none; }\n.mp-row:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.mp-row.active { background: var(--dsw-alias-interactive-bg-active); }\n.mp-row.current { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 7%, transparent); }\n.mp-row.current:hover { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 11%, transparent); }\n.mp-star { width: 22px; height: 26px; border: none; background: transparent; color: var(--dsw-alias-label-caption); display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; border-radius: 6px; }\n.mp-star:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-static-amber-500); }\n.mp-star.fav { color: var(--dsw-static-amber-500); }\n.mp-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }\n.mp-name-line { display: flex; align-items: center; gap: 6px; min-width: 0; }\n.mp-name { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.mp-check { color: var(--dsw-alias-button-info-fill); display: flex; flex: none; }\n.mp-badge { font-size: 10px; line-height: 15px; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 12%, transparent); color: var(--dsw-alias-button-info-fill); flex: none; font-weight: 500; }\n.mp-current-tag { font-size: 10px; line-height: 15px; padding: 0 5px; border-radius: 4px; background: var(--dsw-alias-button-info-fill); color: #fff; flex: none; }\n.mp-sub-line { font-size: 11px; line-height: 15px; color: var(--dsw-alias-label-tertiary); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.mp-sub-prov { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", sans-serif; color: var(--dsw-alias-label-secondary); }\n.mp-reason-dot { font-family: -apple-system, sans-serif; font-size: 10px; color: var(--dsw-alias-label-caption); flex: none; }\n.mp-efforts { display: flex; align-items: center; gap: 2px; flex: none; background: color-mix(in srgb, var(--dsw-alias-bg-module-platform) 85%, transparent); border-radius: 7px; padding: 2px; }\n.mp-effort-pill { border: none; background: transparent; color: var(--dsw-alias-label-tertiary); font-size: 10.5px; line-height: 18px; padding: 0 6px; border-radius: 5px; cursor: pointer; font-weight: 500; min-width: 24px; transition: background .1s, color .1s; }\n.mp-effort-pill:hover { background: var(--dsw-alias-interactive-bg-active); color: var(--dsw-alias-label-primary); }\n.mp-effort-pill.current { background: var(--dsw-alias-button-info-fill); color: #fff; }\n.mp-effort-pill.just-set { animation: mpFlash .8s ease-out; }\n@keyframes mpFlash { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-button-info-fill) 40%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }\n.mp-no-effort { font-size: 11px; color: var(--dsw-alias-label-caption); flex: none; padding-right: 4px; }\n.mp-empty { padding: 48px 24px; text-align: center; color: var(--dsw-alias-label-tertiary); font-size: 13px; line-height: 1.7; }\n.mp-empty-icon { font-size: 24px; margin-bottom: 8px; opacity: .6; }\n.mp-footer { height: 34px; flex: none; border-top: 1px solid var(--dsw-alias-border-l1); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 11px; color: var(--dsw-alias-label-caption); background: color-mix(in srgb, var(--dsw-alias-bg-module-platform) 30%, var(--dsw-alias-bg-layer-1)); }\n.mp-footer-cur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--dsw-alias-label-tertiary); }\n.mp-keys { display: flex; align-items: center; gap: 10px; flex: none; }\n.mp-keys kbd { font-family: inherit; font-size: 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 4px; padding: 0 4px; margin-right: 2px; background: var(--dsw-alias-bg-layer-1); }\n.mp-toast { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base); font-size: 12px; padding: 6px 12px; border-radius: 8px; box-shadow: var(--dsw-elevation-panel); z-index: 20; pointer-events: none; animation: mpFadeIn .15s ease-out; }\n.mp-toast[hidden] { display: none; }\n@keyframes mpFadeIn { from { opacity: 0; transform: translate(-50%, -4px); } to { opacity: 1; transform: translate(-50%, 0); } }\n@media (max-width: 680px) {\n.mp-rail { width: 154px; }\n.mp-efforts { gap: 0; }\n.mp-effort-pill { padding: 0 4px; min-width: 20px; }\n}\n\n.mp-trigger:disabled { opacity: .55; cursor: default; }\n.mp-trigger:disabled:hover { background: transparent; }\n.mp-trigger-label, .mp-trigger-effort { display: var(--dsh-composer-model-text-display, inline-block); }\n.mp-trigger-icon { display: var(--dsh-composer-model-icon-display, none); flex: none; }\n.mp-failures { margin: 2px 12px 4px; font-size: 11px; color: var(--dsw-alias-state-warn-label); flex: none; }\n.mp-failures-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 8px; background: color-mix(in srgb, var(--dsw-static-amber-500) 10%, transparent); }\n.mp-failures-toggle { border: none; background: none; color: inherit; cursor: pointer; padding: 0; font-size: 11px; text-align: left; flex: 1; }\n.mp-failures-list { margin: 4px 0 2px; padding: 6px 8px; max-height: 92px; overflow-y: auto; border-radius: 8px; background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); line-height: 1.55; word-break: break-word; }\n.mp-failures-item + .mp-failures-item { margin-top: 3px; }\n.mp-retry-mini { border: none; background: transparent; color: var(--dsw-alias-button-info-fill); font-weight: 600; cursor: pointer; font-size: 11px; padding: 0 2px; flex: none; }\n.mp-kbd-esc { font-size: 11px; color: var(--dsw-alias-label-caption); border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; padding: 0 5px; line-height: 16px; flex: none; }\n.mp-modal--shake { animation: mpShake .3s ease; }\n.mp-prov-row { display: flex; align-items: center; gap: 2px; border-radius: 8px; }\n.mp-prov-row:has(.mp-prov-btn.active) { background: var(--dsw-alias-interactive-bg-active); }\n.mp-prov-row .mp-prov-btn { flex: 1; min-width: 0; }\n.mp-prov-btn.active, .mp-prov-btn:hover { background: transparent; }\n.mp-prov-btn { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; border: none; background: transparent; color: var(--dsw-alias-label-primary); padding: 6px 8px; border-radius: 8px; font-size: 12px; cursor: pointer; text-align: left; }\n.mp-prov-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.mp-prov-btn.active { background: var(--dsw-alias-interactive-bg-active); }\n.mp-prov-count { font-size: 10px; color: var(--dsw-alias-label-caption); flex: none; }\n.mp-prov-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dsw-alias-button-info-fill); flex: none; }\n.mp-prov-hide { border: none; background: transparent; color: var(--dsw-alias-label-caption); cursor: pointer; width: 24px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex: none; }\n.mp-prov-hide:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }\n.mp-rail-scroll { flex: 1; overflow-y: auto; min-height: 0; }\n.mp-rail-footer { position: relative; flex: none; border-top: 1px solid var(--dsw-alias-border-l1); padding: 6px; }\n.mp-hidden-toggle { display: flex; align-items: center; gap: 7px; width: 100%; border: none; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 12px; padding: 6px 8px; border-radius: 8px; cursor: pointer; }\n.mp-hidden-toggle:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.mp-hidden-pop { position: absolute; left: 8px; bottom: calc(100% + 4px); width: 220px; z-index: 20; background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; box-shadow: var(--dsw-elevation-prominent); padding: 8px; }\n.mp-hidden-pop-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--dsw-alias-label-secondary); padding: 2px 4px 6px; }\n.mp-link-btn { border: none; background: transparent; color: var(--dsw-alias-button-info-fill); font-size: 11px; cursor: pointer; padding: 0; }\n.mp-hidden-item { display: flex; align-items: center; justify-content: space-between; width: 100%; border: none; background: transparent; color: var(--dsw-alias-label-primary); font-size: 12px; padding: 6px; border-radius: 6px; cursor: pointer; text-align: left; }\n.mp-hidden-item:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.mp-nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }\n.mp-scope-check { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--dsw-alias-label-secondary); cursor: pointer; white-space: nowrap; }\n.mp-banner { margin: 6px 14px 2px; padding: 7px 10px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; line-height: 1.45; }\n.mp-banner--error { background: color-mix(in srgb, var(--dsw-static-red-500) 12%, transparent); color: var(--dsw-alias-state-error-primary); border: 1px solid color-mix(in srgb, var(--dsw-static-red-500) 30%, transparent); }\n.mp-banner--warn { background: color-mix(in srgb, var(--dsw-static-amber-500) 10%, transparent); color: var(--dsw-alias-state-warn-label); }\n.mp-banner-retry { border: 1px solid currentColor; background: transparent; color: inherit; font-size: 11px; border-radius: 6px; padding: 3px 10px; cursor: pointer; flex: none; }\n.mp-effort-pill.just-set { outline: 2px solid var(--dsw-alias-button-info-fill); outline-offset: 1px; }\n.mp-toast { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 30; pointer-events: none; font-size: 12px; padding: 7px 14px; border-radius: 9px; background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base); box-shadow: var(--dsw-elevation-prominent); white-space: nowrap; }\n.mp-body-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2000; pointer-events: none; font-size: 12px; padding: 7px 14px; border-radius: 9px; background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base); box-shadow: var(--dsw-elevation-prominent); transition: opacity .25s ease; }\n@media (max-width: 680px) {\n  .mp-modal { width: calc(100vw - 16px); height: min(78dvh, 620px); }\n  .mp-rail { width: 132px; }\n  .mp-prov-btn { padding-left: 7px; font-size: 12px; }\n  .mp-efforts { flex-wrap: wrap; max-width: 118px; justify-content: flex-end; }\n  .mp-keys span:nth-child(n+3) { display: none; }\n}\n"
+const MODEL_PICKER_CSS = ".mp-trigger { border: none; background: transparent; border-radius: var(--dsw-radius-sm); height: 28px; max-width: 360px; min-width: 0; display: inline-flex; align-items: center; gap: 5px; padding: 0 6px 0 8px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); cursor: pointer; transition: background .12s; }\n.mp-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.mp-trigger:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--dsw-alias-state-business-primary); }\n.mp-trigger-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }\n.mp-trigger-chevron { color: var(--dsw-alias-label-caption); flex: none; transition: transform .15s; display: flex; }\n.mp-trigger-chevron.open { transform: rotate(180deg); }\n.mp-busy-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-button-info-fill); animation: mpPulse 1s infinite ease-in-out; flex: none; }\n@keyframes mpPulse { 0%,100% { opacity: .3; } 50% { opacity: 1; } }\n.mp-overlay { position: fixed; inset: 0; z-index: 1200; background: var(--dsw-alias-bg-mask-1); backdrop-filter: blur(2px); display: flex; align-items: flex-start; justify-content: center; padding-top: max(36px, 13vh); }\n.mp-overlay[hidden] { display: none; }\n.mp-modal { width: min(780px, calc(100vw - 32px)); height: min(548px, calc(100dvh - 80px)); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); border-radius: var(--dsw-radius-lg); box-shadow: var(--dsw-elevation-prominent); border: 1px solid var(--dsw-alias-border-l1); display: flex; flex-direction: column; overflow: hidden; position: relative; outline: none; }\n.mp-modal--shake { animation: mpShake .24s ease-in-out; }\n@keyframes mpShake { 0%,100% { transform: translateX(0); } 30% { transform: translateX(-5px); } 70% { transform: translateX(5px); } }\n.mp-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none; }\n.mp-search-icon { color: var(--dsw-alias-label-tertiary); display: flex; flex: none; }\n.mp-search-input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--dsw-alias-label-primary); font-size: 15px; line-height: 24px; }\n.mp-search-input::placeholder { color: var(--dsw-alias-label-caption); }\n.mp-header-kbd { font-size: 11px; color: var(--dsw-alias-label-caption); border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; padding: 1px 6px; font-family: inherit; }\n.mp-icon-btn { width: 26px; height: 26px; border-radius: 7px; border: none; background: transparent; color: var(--dsw-alias-label-tertiary); display: grid; place-items: center; cursor: pointer; flex: none; }\n.mp-icon-btn:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }\n.mp-body { flex: 1; min-height: 0; display: flex; }\n.mp-rail { width: 202px; flex: none; border-right: 1px solid var(--dsw-alias-border-l1); background: color-mix(in srgb, var(--dsw-alias-bg-module-platform) 50%, var(--dsw-alias-bg-layer-1)); display: flex; flex-direction: column; min-height: 0; position: relative; }\n.mp-rail-scroll { flex: 1; overflow-y: auto; padding: 8px; min-height: 0; }\n.mp-nav-item { width: 100%; border: none; background: transparent; display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 8px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); cursor: pointer; text-align: left; margin-bottom: 1px; }\n.mp-nav-item:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.mp-nav-item.active { background: var(--dsw-alias-interactive-bg-active); color: var(--dsw-alias-label-primary); font-weight: 500; }\n.mp-nav-icon { width: 15px; height: 15px; display: flex; flex: none; color: var(--dsw-alias-label-tertiary); }\n.mp-nav-item.active .mp-nav-icon { color: var(--dsw-alias-button-info-fill); }\n.mp-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.mp-count { font-size: 11px; color: var(--dsw-alias-label-caption); flex: none; font-variant-numeric: tabular-nums; }\n.mp-rail-section { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--dsw-alias-label-caption); padding: 12px 9px 5px; }\n.mp-prov-row { position: relative; display: flex; align-items: center; }\n.mp-prov-btn { width: 100%; border: none; background: transparent; display: flex; align-items: center; gap: 7px; padding: 6px 30px 6px 9px; border-radius: 8px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); cursor: pointer; text-align: left; margin-bottom: 1px; }\n.mp-prov-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.mp-prov-btn.active { background: var(--dsw-alias-interactive-bg-active); color: var(--dsw-alias-label-primary); font-weight: 500; }\n.mp-prov-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dsw-alias-button-info-fill); flex: none; }\n.mp-prov-count { font-size: 11px; color: var(--dsw-alias-label-caption); flex: none; font-variant-numeric: tabular-nums; }\n.mp-prov-hide { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 23px; height: 23px; border-radius: 6px; border: none; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-tertiary); display: none; place-items: center; cursor: pointer; box-shadow: 0 0 0 1px var(--dsw-alias-border-l1); }\n.mp-prov-row:hover .mp-prov-hide, .mp-prov-hide:focus-visible { display: grid; }\n.mp-prov-row:hover .mp-prov-count, .mp-prov-row:has(.mp-prov-hide:focus-visible) .mp-prov-count { visibility: hidden; }\n.mp-prov-hide:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }\n.mp-rail-footer { flex: none; border-top: 1px solid var(--dsw-alias-border-l1); padding: 6px 8px; position: relative; }\n.mp-hidden-toggle { width: 100%; border: none; background: transparent; border-radius: 8px; display: flex; align-items: center; gap: 7px; padding: 6px 9px; font-size: 12px; color: var(--dsw-alias-label-tertiary); cursor: pointer; }\n.mp-hidden-toggle:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }\n.mp-hidden-pop { position: absolute; bottom: calc(100% + 4px); left: 8px; right: 8px; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; box-shadow: var(--dsw-elevation-panel); padding: 6px; z-index: 5; }\n.mp-hidden-pop[hidden] { display: none; }\n.mp-hidden-pop-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--dsw-alias-label-caption); padding: 2px 4px 6px; }\n.mp-link-btn { border: none; background: none; color: var(--dsw-alias-button-info-fill); font-size: 11px; cursor: pointer; padding: 0 2px; }\n.mp-hidden-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; border: none; background: none; padding: 5px 6px; border-radius: 6px; font-size: 12px; cursor: pointer; color: var(--dsw-alias-label-secondary); text-align: left; }\n.mp-hidden-item:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }\n.mp-hidden-item span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.mp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }\n.mp-subbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px 6px; flex: none; }\n.mp-scope-title { font-size: 12px; color: var(--dsw-alias-label-secondary); font-weight: 500; display: flex; align-items: center; gap: 6px; min-width: 0; }\n.mp-scope-sub { color: var(--dsw-alias-label-caption); font-weight: 400; font-size: 11px; white-space: nowrap; }\n.mp-subbar-right { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--dsw-alias-label-caption); flex: none; }\n.mp-scope-check { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--dsw-alias-label-tertiary); cursor: pointer; user-select: none; }\n.mp-scope-check input { margin: 0; accent-color: var(--dsw-alias-button-info-fill); }\n.mp-banner { margin: 2px 12px 6px; padding: 7px 10px; border-radius: 9px; font-size: 12px; line-height: 17px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex: none; }\n.mp-banner--error { background: var(--dsw-alias-interactive-bg-hover-danger); color: var(--dsw-alias-state-error-primary); }\n.mp-banner--warn { background: color-mix(in srgb, var(--dsw-static-amber-500) 12%, transparent); color: var(--dsw-alias-state-warn-label); }\n.mp-banner[hidden] { display: none; }\n.mp-banner-retry { border: none; background: none; color: inherit; font-weight: 600; cursor: pointer; padding: 0 2px; font-size: 12px; flex: none; }\n.mp-list { flex: 1; overflow-y: auto; padding: 2px 8px 8px; min-height: 0; scrollbar-color: var(--dsw-alias-scrollbar-bg-l2) transparent; }\n.mp-list::-webkit-scrollbar, .mp-rail-scroll::-webkit-scrollbar { width: 6px; }\n.mp-list::-webkit-scrollbar-thumb, .mp-rail-scroll::-webkit-scrollbar-thumb { background: var(--dsw-alias-scrollbar-bg-l2); border-radius: 3px; }\n.mp-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; cursor: pointer; min-height: 50px; position: relative; outline: none; }\n.mp-row:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.mp-row.active { background: var(--dsw-alias-interactive-bg-active); }\n.mp-row.current { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 7%, transparent); }\n.mp-row.current:hover { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 11%, transparent); }\n.mp-star { width: 22px; height: 26px; border: none; background: transparent; color: var(--dsw-alias-label-caption); display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; border-radius: 6px; }\n.mp-star:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-static-amber-500); }\n.mp-star.fav { color: var(--dsw-static-amber-500); }\n.mp-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }\n.mp-name-line { display: flex; align-items: center; gap: 6px; min-width: 0; }\n.mp-name { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.mp-check { color: var(--dsw-alias-button-info-fill); display: flex; flex: none; }\n.mp-badge { font-size: 10px; line-height: 15px; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 12%, transparent); color: var(--dsw-alias-button-info-fill); flex: none; font-weight: 500; }\n.mp-current-tag { font-size: 10px; line-height: 15px; padding: 0 5px; border-radius: 4px; background: var(--dsw-alias-button-info-fill); color: #fff; flex: none; }\n.mp-sub-line { font-size: 11px; line-height: 15px; color: var(--dsw-alias-label-tertiary); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.mp-sub-prov { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", sans-serif; color: var(--dsw-alias-label-secondary); }\n.mp-empty { padding: 48px 24px; text-align: center; color: var(--dsw-alias-label-tertiary); font-size: 13px; line-height: 1.7; }\n.mp-empty-icon { font-size: 24px; margin-bottom: 8px; opacity: .6; }\n.mp-footer { height: 34px; flex: none; border-top: 1px solid var(--dsw-alias-border-l1); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 11px; color: var(--dsw-alias-label-caption); background: color-mix(in srgb, var(--dsw-alias-bg-module-platform) 30%, var(--dsw-alias-bg-layer-1)); }\n.mp-footer-cur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--dsw-alias-label-tertiary); }\n.mp-keys { display: flex; align-items: center; gap: 10px; flex: none; }\n.mp-keys kbd { font-family: inherit; font-size: 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 4px; padding: 0 4px; margin-right: 2px; background: var(--dsw-alias-bg-layer-1); }\n@media (max-width: 680px) {\n.mp-rail { width: 154px; }\n}\n\n.mp-toolbar { display: inline-flex; align-items: center; gap: 6px; min-width: 0; position: relative; }\n.mp-trigger:disabled { opacity: .55; cursor: default; }\n.mp-trigger:disabled:hover { background: transparent; }\n.mp-trigger.open { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }\n.mp-trigger-label { display: var(--dsh-composer-model-text-display, inline-block); }\n.mp-trigger-icon { display: var(--dsh-composer-model-icon-display, none); flex: none; }\n.mp-modal .mp-search-input, .mp-modal .mp-search-input:focus, .mp-modal .mp-search-input:focus-visible { border: none; outline: none; box-shadow: none; background: transparent; }\n.mp-failures { margin: 2px 12px 4px; font-size: 11px; color: var(--dsw-alias-state-warn-label); flex: none; }\n.mp-failures-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 8px; background: color-mix(in srgb, var(--dsw-static-amber-500) 10%, transparent); }\n.mp-failures-toggle { border: none; background: none; color: inherit; cursor: pointer; padding: 0; font-size: 11px; text-align: left; flex: 1; }\n.mp-failures-list { margin: 4px 0 2px; padding: 6px 8px; max-height: 92px; overflow-y: auto; border-radius: 8px; background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); line-height: 1.55; word-break: break-word; }\n.mp-failures-item + .mp-failures-item { margin-top: 3px; }\n.mp-retry-mini { border: none; background: transparent; color: var(--dsw-alias-button-info-fill); font-weight: 600; cursor: pointer; font-size: 11px; padding: 0 2px; flex: none; }\n.mp-kbd-esc { font-size: 11px; color: var(--dsw-alias-label-caption); border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; padding: 0 5px; line-height: 16px; flex: none; }\n.mp-modal--shake { animation: mpShake .3s ease; }\n.mp-scope-check { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--dsw-alias-label-secondary); cursor: pointer; white-space: nowrap; }\n.mp-banner { margin: 6px 14px 2px; padding: 7px 10px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; line-height: 1.45; }\n.mp-banner--error { background: color-mix(in srgb, var(--dsw-static-red-500) 12%, transparent); color: var(--dsw-alias-state-error-primary); border: 1px solid color-mix(in srgb, var(--dsw-static-red-500) 30%, transparent); }\n.mp-banner--warn { background: color-mix(in srgb, var(--dsw-static-amber-500) 10%, transparent); color: var(--dsw-alias-state-warn-label); }\n.mp-banner-retry { border: 1px solid currentColor; background: transparent; color: inherit; font-size: 11px; border-radius: 6px; padding: 3px 10px; cursor: pointer; flex: none; }\n.mp-footer-cur { flex: 1; min-width: 0; margin-right: 12px; }\n.mp-reason-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 8%, transparent); color: var(--dsw-alias-label-tertiary); font-size: 10px; line-height: 16px; white-space: nowrap; }\n.mp-reason-tag .mp-effort-glyph { color: var(--dsw-alias-label-caption); }\n\n/* Standalone reasoning-effort capsule in the composer toolbar */\n.mp-effort-capsule { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 22%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 9%, transparent); color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 20px; font-weight: 600; cursor: pointer; flex: none; white-space: nowrap; transition: background .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease; }\n@media (hover: hover) { .mp-effort-capsule:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 15%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 40%, transparent); } }\n.mp-effort-capsule.open { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 16%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 44%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 12%, transparent); }\n.mp-effort-capsule:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); }\n.mp-effort-capsule:active:not(:disabled) { transform: scale(.96); }\n.mp-effort-capsule:disabled { opacity: .55; cursor: default; }\n.mp-effort-capsule .mp-effort-glyph { color: var(--dsw-alias-button-info-fill); }\n.mp-effort-capsule-chevron { display: flex; color: var(--dsw-alias-label-tertiary); transition: transform .18s ease; }\n.mp-effort-capsule.open .mp-effort-capsule-chevron { transform: rotate(180deg); }\n.mp-effort-capsule.just-changed { animation: mpEffortPulse .56s cubic-bezier(.2,.8,.2,1); }\n@keyframes mpEffortPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dsw-alias-button-info-fill) 45%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }\n.mp-effort-spinner { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 30%, transparent); border-top-color: var(--dsw-alias-button-info-fill); animation: mpEffortSpin .7s linear infinite; flex: none; box-sizing: border-box; }\n@keyframes mpEffortSpin { to { transform: rotate(360deg); } }\n\n/* Floating pill rail for choosing reasoning effort (no backdrop, no full modal) */\n.mp-effort-pop { position: fixed; z-index: 1300; transform: translateY(-100%); display: flex; flex-direction: column; align-items: center; gap: 6px; animation: mpEffortPopIn .18s cubic-bezier(.2,.8,.2,1); }\n.mp-effort-rail { --mp-cell: 46px; position: relative; display: flex; align-items: center; padding: 4px; border-radius: 999px; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2); box-shadow: var(--dsw-elevation-prominent); }\n.mp-effort-glider { position: absolute; left: 4px; top: 4px; width: var(--mp-cell); height: 28px; border-radius: 999px; pointer-events: none; background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 15%, var(--dsw-alias-bg-layer-1)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-button-info-fill) 32%, transparent), 0 2px 6px color-mix(in srgb, var(--dsw-alias-button-info-fill) 16%, transparent); transform: translateX(calc(var(--mp-idx, 0) * var(--mp-cell))); transition: transform .24s cubic-bezier(.25,.9,.3,1); }\n.mp-effort-option { position: relative; z-index: 1; width: var(--mp-cell); height: 28px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 11px; font-weight: 500; line-height: 28px; text-align: center; cursor: pointer; transition: color .16s ease; }\n@media (hover: hover) { .mp-effort-option:hover:not(:disabled) { color: var(--dsw-alias-label-primary); } }\n.mp-effort-option:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dsw-alias-button-info-fill) 55%, transparent); color: var(--dsw-alias-label-primary); }\n.mp-effort-option.current { color: var(--dsw-alias-label-primary); font-weight: 700; }\n.mp-effort-option:disabled { cursor: default; }\n.mp-effort-error { max-width: 320px; padding: 6px 10px; border-radius: 10px; font-size: 11px; line-height: 1.45; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, var(--dsw-alias-state-error-primary)); border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 26%, transparent); box-shadow: var(--dsw-elevation-panel); text-align: center; word-break: break-word; }\n@keyframes mpEffortPopIn { from { opacity: 0; transform: translateY(calc(-100% + 6px)) scale(.96); } to { opacity: 1; transform: translateY(-100%) scale(1); } }\n@media (max-width: 680px) {\n  .mp-modal { width: calc(100vw - 16px); height: min(78dvh, 620px); }\n  .mp-rail { width: 132px; }\n  .mp-prov-btn { padding-left: 7px; font-size: 12px; }\n  .mp-keys span:nth-child(n+3) { display: none; }\n}\n@media (max-width: 420px) {\n  .mp-effort-rail { --mp-cell: 38px; }\n  .mp-effort-option { font-size: 10px; }\n}\n"
 
 // React view for dsh-model-picker. Expects `h`, `React`, and logic/locales symbols
 // defined above it in the generated client.js bundle.
@@ -507,6 +497,17 @@ function iconChevron(open) {
   return h('span', { className: `mp-trigger-chevron${open ? ' open' : ''}`, 'aria-hidden': 'true' },
     svgIcon({ size: 12, strokeWidth: 2 }, h('path', { key: 'p', d: 'm6 9 6 6 6-6' })))
 }
+function iconEffortBar(size = 12) {
+  return h('span', { className: 'mp-effort-glyph', 'aria-hidden': 'true' },
+    svgIcon({ size, strokeWidth: 2.2 },
+      h('path', { key: 'a', d: 'M5 18v-4' }),
+      h('path', { key: 'b', d: 'M12 18V9' }),
+      h('path', { key: 'c', d: 'M19 18V4' })))
+}
+function iconEffortChevron(open) {
+  return h('span', { className: `mp-effort-capsule-chevron${open ? ' open' : ''}`, 'aria-hidden': 'true' },
+    svgIcon({ size: 10, strokeWidth: 2.2 }, h('path', { key: 'p', d: 'm6 9 6 6 6-6' })))
+}
 function iconClose(size = 15) {
   return svgIcon({ size, strokeWidth: 2 }, h('path', { key: 'p', d: 'M18 6 6 18M6 6l12 12' }))
 }
@@ -529,26 +530,6 @@ function commitSharedPrefs(next) {
   const clean = sanitizePrefs(next)
   try { savePrefs(window.localStorage, clean) } catch { /* ignore */ }
   for (const fn of prefListeners) fn(clean)
-}
-
-/** Short global toast on document.body after the panel closes. */
-let bodyToastTimer = null
-let bodyToastEl = null
-function showBodyToast(text) {
-  try {
-    if (!bodyToastEl || !document.body.contains(bodyToastEl)) {
-      bodyToastEl = document.createElement('div')
-      bodyToastEl.className = 'mp-body-toast'
-      bodyToastEl.setAttribute('role', 'status')
-      document.body.appendChild(bodyToastEl)
-    }
-    bodyToastEl.textContent = text
-    bodyToastEl.style.opacity = '1'
-    clearTimeout(bodyToastTimer)
-    bodyToastTimer = setTimeout(() => {
-      if (bodyToastEl) bodyToastEl.style.opacity = '0'
-    }, 1800)
-  } catch { /* non-DOM environment */ }
 }
 
 function extractErrorMessage(res, fallback) {
@@ -594,6 +575,7 @@ function ModelPicker(props) {
   const current = state.current
   const busy = state.pending != null
 
+  // Model-picker modal state (only opened for switching models).
   const [open, setOpen] = React.useState(false)
   const [prefs, setPrefs] = React.useState(readSharedPrefs)
   const [scope, setScope] = React.useState('all')
@@ -605,19 +587,26 @@ function ModelPicker(props) {
   const [localBusy, setLocalBusy] = React.useState(false)
   const [errorMsg, setErrorMsg] = React.useState(null)
   const [shakeSeq, setShakeSeq] = React.useState(0)
-  const [flash, setFlash] = React.useState(null)
-  const [toast, setToast] = React.useState(null)
+
+  // Standalone reasoning-effort capsule state (never opens the model modal).
+  const [effortOpen, setEffortOpen] = React.useState(false)
+  const [effortPos, setEffortPos] = React.useState({ left: 0, top: 0 })
+  const [effortBusy, setEffortBusy] = React.useState(false)
+  const [pendingEffort, setPendingEffort] = React.useState(null)
+  const [effortError, setEffortError] = React.useState(null)
+  const [effortPulsing, setEffortPulsing] = React.useState(false)
 
   const triggerRef = React.useRef(null)
   const modalRef = React.useRef(null)
   const searchRef = React.useRef(null)
   const listRef = React.useRef(null)
+  const effortTriggerRef = React.useRef(null)
+  const effortPopRef = React.useRef(null)
   const scrollNextRef = React.useRef(false)
-  const toastTimerRef = React.useRef(null)
-  const flashTimerRef = React.useRef(null)
   const attemptRef = React.useRef(null)
+  const effortPulseTimerRef = React.useRef(null)
 
-  const isPending = busy || localBusy
+  const isPending = busy || localBusy || effortBusy
 
   React.useEffect(() => {
     const onPrefs = next => setPrefs(next)
@@ -626,8 +615,7 @@ function ModelPicker(props) {
   }, [])
 
   React.useEffect(() => () => {
-    clearTimeout(toastTimerRef.current)
-    clearTimeout(flashTimerRef.current)
+    clearTimeout(effortPulseTimerRef.current)
   }, [])
 
   const loadRef = React.useRef(load)
@@ -637,31 +625,77 @@ function ModelPicker(props) {
     try { loadRef.current() } catch { /* ignore */ }
   }, [open])
 
-  const showToast = React.useCallback((text) => {
-    clearTimeout(toastTimerRef.current)
-    setToast(text)
-    toastTimerRef.current = setTimeout(() => setToast(null), 1800)
-  }, [])
-
   const closeModal = React.useCallback(() => {
     setOpen(false)
     setHiddenPopOpen(false)
     setErrorMsg(null)
-    requestAnimationFrame(() => {
-      try { triggerRef.current?.focus() } catch { /* ignore */ }
-    })
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        try { triggerRef.current?.focus() } catch { /* ignore */ }
+      })
+    }
+  }, [])
+
+  const closeEffortPopup = React.useCallback((focusBack = false) => {
+    setEffortOpen(false)
+    setEffortError(null)
+    if (focusBack && typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        try { effortTriggerRef.current?.focus() } catch { /* ignore */ }
+      })
+    }
   }, [])
 
   const openModal = React.useCallback(() => {
     if (locked || available === false || isPending) return
+    setEffortOpen(false)
+    setEffortError(null)
     setErrorMsg(null)
     setHiddenPopOpen(false)
     setHighlightedKey(null)
+    setQuery('')
+    setScope('all')
+    setSearchInCurrentProvider(false)
     setOpen(true)
-    requestAnimationFrame(() => {
-      try { searchRef.current?.focus() } catch { /* ignore */ }
-    })
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        try { searchRef.current?.focus() } catch { /* ignore */ }
+      })
+    }
   }, [locked, available, isPending])
+
+  // Global Escape handling: close whichever surface is open (effort capsule first, else modal).
+  React.useEffect(() => {
+    if (!open && !effortOpen) return
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      if (open) {
+        if (hiddenPopOpen) { setHiddenPopOpen(false); return }
+        closeModal()
+      } else if (effortOpen) {
+        closeEffortPopup(true)
+      }
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [open, effortOpen, hiddenPopOpen, closeModal, closeEffortPopup])
+
+  // Close the effort popover when clicking outside it and its capsule.
+  React.useEffect(() => {
+    if (!effortOpen) return
+    const onPointerDown = (e) => {
+      const trg = effortTriggerRef.current
+      const pop = effortPopRef.current
+      if (trg && trg.contains && trg.contains(e.target)) return
+      if (pop && pop.contains && pop.contains(e.target)) return
+      setEffortOpen(false)
+      setEffortError(null)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+  }, [effortOpen])
 
   const applyPrefs = React.useCallback((next) => {
     commitSharedPrefs(next)
@@ -673,8 +707,7 @@ function ModelPicker(props) {
     applyPrefs(hideProvider(prefs, pid))
     if (scope === `prov:${pid}`) setScope('all')
     setHiddenPopOpen(false)
-    showToast(tr('picker.providerHiddenToast'))
-  }, [applyPrefs, prefs, scope, showToast, tr])
+  }, [applyPrefs, prefs, scope])
 
   const doRestoreProvider = React.useCallback((pid) => {
     applyPrefs(restoreProvider(prefs, pid))
@@ -707,42 +740,124 @@ function ModelPicker(props) {
     return localized !== key ? localized : String(effId || '')
   }, [tr])
 
-  // Current model trigger label & effort label.
+  // Current model information.
   const currentEntry = current ? index.modelMap.get(modelKey(current.provider, current.model)) : null
   const currentGroupName = currentEntry?.group.name || current?.provider || ''
   const currentModelName = currentEntry
     ? (currentEntry.model.name || currentEntry.model.id)
     : (current?.model || tr('picker.allModels'))
 
-  let triggerEffortLabel = ''
-  if (currentEntry?.model.reasoning && Array.isArray(currentEntry.model.reasoning.efforts)) {
-    const effId = current.reasoningEffort || currentEntry.model.reasoning.defaultEffort
-    const found = effId ? currentEntry.model.reasoning.efforts.find(e => e.id === effId) : null
-    if (found) triggerEffortLabel = found.name || effortShortLabel(effId)
-    else if (current.reasoningEffort) triggerEffortLabel = current.reasoningEffort
-    else if (state.retainedEffort) triggerEffortLabel = state.retainedEffort
-  }
+  const currentModel = currentEntry?.model || null
+  const curOffered = React.useMemo(
+    () => (currentEntry ? offeredEfforts(currentEntry.model, currentEntry.group.id) : []),
+    [currentEntry],
+  )
+  const hasEffort = Boolean(currentEntry && curOffered.length > 0)
+  const curDefaultEffId = hasEffort
+    ? (current.reasoningEffort || currentModel.reasoning?.defaultEffort || curOffered[0]?.id || null)
+    : null
+  const activeEffortId = effortBusy && pendingEffort ? pendingEffort : curDefaultEffId
+  const activeEffortObj = curOffered.find(e => e.id === activeEffortId)
+  const activeEffortFull = activeEffortId ? effortFullLabel(activeEffortId, activeEffortObj) : ''
+  const activeEffortShort = activeEffortId ? effortShortLabel(activeEffortId) : ''
+  const activeEffortIdx = Math.max(0, curOffered.findIndex(e => e.id === activeEffortId))
 
-  const attemptSelect = React.useCallback((provider, modelId, effortOverride) => {
+  // Close the effort popover if the current model stops exposing reasoning efforts.
+  React.useEffect(() => {
+    if (!hasEffort && effortOpen) setEffortOpen(false)
+  }, [hasEffort, effortOpen])
+
+  // Position the floating effort capsule rail just above its trigger.
+  React.useEffect(() => {
+    if (!effortOpen) return
+    const measure = () => {
+      const el = effortTriggerRef.current
+      if (!el || typeof el.getBoundingClientRect !== 'function') return
+      const rect = el.getBoundingClientRect()
+      const pop = effortPopRef.current
+      const popW = pop && pop.offsetWidth ? pop.offsetWidth : (curOffered.length * 46 + 10)
+      const margin = 8
+      let left = rect.left + rect.width / 2 - popW / 2
+      if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
+        left = Math.max(margin, Math.min(left, window.innerWidth - popW - margin))
+      }
+      setEffortPos({ left, top: Math.max(margin, rect.top - 8) })
+    }
+    measure()
+    let raf = null
+    if (typeof requestAnimationFrame === 'function') {
+      raf = requestAnimationFrame(() => {
+        measure()
+        try {
+          const selected = effortPopRef.current?.querySelector('.mp-effort-option.current') || effortPopRef.current?.querySelector('.mp-effort-option')
+          if (selected && !effortPopRef.current.contains(document.activeElement)) selected.focus({ preventScroll: true })
+        } catch { /* ignore */ }
+      })
+    }
+    window.addEventListener?.('resize', measure)
+    window.addEventListener?.('scroll', measure, true)
+    return () => {
+      if (raf != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf)
+      window.removeEventListener?.('resize', measure)
+      window.removeEventListener?.('scroll', measure, true)
+    }
+  }, [effortOpen, curOffered.length])
+
+  const openEffortPopup = React.useCallback(() => {
+    if (locked || available === false || isPending || !hasEffort) return
+    setEffortError(null)
+    const el = effortTriggerRef.current
+    if (el && typeof el.getBoundingClientRect === 'function') {
+      const rect = el.getBoundingClientRect()
+      const popW = curOffered.length * 46 + 10
+      const margin = 8
+      let left = rect.left + rect.width / 2 - popW / 2
+      if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
+        left = Math.max(margin, Math.min(left, window.innerWidth - popW - margin))
+      }
+      setEffortPos({ left, top: Math.max(margin, rect.top - 8) })
+    }
+    setEffortOpen(true)
+  }, [locked, available, isPending, hasEffort, curOffered.length])
+
+  const onEffortPopKeyDown = React.useCallback((e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      closeEffortPopup(true)
+      return
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault()
+      e.stopPropagation()
+      const pop = effortPopRef.current
+      if (!pop) return
+      const options = Array.from(pop.querySelectorAll('.mp-effort-option:not(:disabled)'))
+      if (!options.length) return
+      const idx = options.indexOf(document.activeElement)
+      const next = idx < 0 ? 0 : (idx + (e.key === 'ArrowRight' ? 1 : -1) + options.length) % options.length
+      options[next].focus()
+    }
+  }, [closeEffortPopup])
+
+  const pulseEffortCapsule = React.useCallback(() => {
+    clearTimeout(effortPulseTimerRef.current)
+    setEffortPulsing(true)
+    effortPulseTimerRef.current = setTimeout(() => setEffortPulsing(false), 560)
+  }, [])
+
+  // Switch model only: triggered from the model-picker modal rows.
+  const attemptModelSelect = React.useCallback((provider, modelId) => {
     if (locked || isPending || available === false || typeof select !== 'function') return
     const key = modelKey(provider, modelId)
     const entry = index.modelMap.get(key)
     const model = entry?.model
-    const sameModel = current?.provider === provider && current?.model === modelId
-    const offered = offeredEfforts(model, provider)
-    let eff = effortOverride
-    if (eff !== undefined && !offered.some(e => e.id === eff)) eff = undefined
-    if (eff === undefined && !sameModel) {
-      eff = defaultEffortFor(model, key, prefs, entry?.recentEffort)
-    }
-    if (eff === undefined && sameModel && current?.reasoningEffort) {
-      eff = current.reasoningEffort
-    }
+    const eff = defaultEffortFor(model, key, prefs, entry?.recentEffort)
 
     const selection = { provider, model: modelId }
     if (eff) selection.reasoningEffort = eff
 
-    attemptRef.current = { provider, model: modelId, effort: eff }
+    attemptRef.current = { provider, model: modelId }
     setLocalBusy(true)
     setErrorMsg(null)
 
@@ -750,7 +865,7 @@ function ModelPicker(props) {
       .then(() => select(selection))
       .then((res) => {
         setLocalBusy(false)
-        // directory.select resolves with { ok: false } or undefined on store error in some versions.
+        // directory.select resolves with { ok: false, error } on failure.
         const snapshot = directory.getSnapshot?.() || {}
         const ok = res ? res.ok !== false : snapshot.status !== 'error'
         if (!ok) {
@@ -762,23 +877,8 @@ function ModelPicker(props) {
           setShakeSeq(s => s + 1)
           return
         }
-
         applyPrefs(recordRecent(prefs, key, eff))
-        const effObj = offered.find(e => e.id === eff)
-        if (sameModel) {
-          if (eff) {
-            setFlash({ key, effort: eff })
-            clearTimeout(flashTimerRef.current)
-            flashTimerRef.current = setTimeout(() => setFlash(null), 900)
-            showToast(tr('picker.effortChangedToast', { effort: effortFullLabel(eff, effObj) }))
-          } else {
-            closeModal()
-          }
-          return
-        }
         closeModal()
-        const label = model ? (model.name || model.id) : modelId
-        showBodyToast(tr('picker.modelEnabledToast', { model: label }))
       })
       .catch((err) => {
         setLocalBusy(false)
@@ -787,7 +887,56 @@ function ModelPicker(props) {
         setErrorMsg(tr('picker.errorPrefix', { msg: friendly }))
         setShakeSeq(s => s + 1)
       })
-  }, [locked, isPending, available, select, index, current, prefs, applyPrefs, closeModal, directory, showToast, tr, effortFullLabel])
+  }, [locked, isPending, available, select, index, prefs, applyPrefs, closeModal, directory, tr])
+
+  // Switch reasoning effort inline via the capsule, never opening the model modal.
+  const switchEffort = React.useCallback((effortId) => {
+    if (!current || !currentEntry || locked || available === false || typeof select !== 'function') return
+    if (isPending) return
+    if (!curOffered.some(e => e.id === effortId)) return
+    if (effortId === curDefaultEffId) {
+      closeEffortPopup(true)
+      return
+    }
+    const key = modelKey(current.provider, current.model)
+    const selection = { provider: current.provider, model: current.model, reasoningEffort: effortId }
+    setEffortBusy(true)
+    setPendingEffort(effortId)
+    setEffortError(null)
+
+    Promise.resolve()
+      .then(() => select(selection))
+      .then((res) => {
+        setEffortBusy(false)
+        const snapshot = directory.getSnapshot?.() || {}
+        const ok = res ? res.ok !== false : snapshot.status !== 'error'
+        if (!ok) {
+          const raw = extractErrorMessage(res, snapshot.error || 'select failed')
+          const friendly = /writer-held|session\/writer-held|occupied/i.test(raw)
+            ? tr('picker.errorOccupied')
+            : raw
+          setPendingEffort(null)
+          setEffortError(tr('picker.errorPrefix', { msg: friendly }))
+          return
+        }
+        applyPrefs(recordRecent(prefs, key, effortId))
+        setPendingEffort(null)
+        setEffortOpen(false)
+        pulseEffortCapsule()
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => {
+            try { effortTriggerRef.current?.focus() } catch { /* ignore */ }
+          })
+        }
+      })
+      .catch((err) => {
+        setEffortBusy(false)
+        setPendingEffort(null)
+        const raw = err && err.message ? String(err.message) : String(err || 'select failed')
+        const friendly = /writer-held|occupied/i.test(raw) ? tr('picker.errorOccupied') : raw
+        setEffortError(tr('picker.errorPrefix', { msg: friendly }))
+      })
+  }, [current, currentEntry, locked, available, select, isPending, curOffered, curDefaultEffId, closeEffortPopup, prefs, applyPrefs, directory, tr, pulseEffortCapsule])
 
   // Scroll highlighted row into view when requested by keyboard navigation.
   React.useEffect(() => {
@@ -823,7 +972,7 @@ function ModelPicker(props) {
       if (!item) return
       const isCur = current?.provider === item.group.id && current?.model === item.model.id
       if (isCur) { closeModal(); return }
-      attemptSelect(item.group.id, item.model.id, undefined)
+      attemptModelSelect(item.group.id, item.model.id)
       return
     }
     if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) {
@@ -843,9 +992,9 @@ function ModelPicker(props) {
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
     }
-  }, [hiddenPopOpen, closeModal, visible, effectiveHighlighted, current, attemptSelect, doToggleFav])
+  }, [hiddenPopOpen, closeModal, visible, effectiveHighlighted, current, attemptModelSelect, doToggleFav])
 
-  // Lock body scroll while open to prevent background bleed on small viewports.
+  // Lock body scroll only while the full model modal is open.
   React.useEffect(() => {
     if (!open) return
     const prev = document.body.style.overflow
@@ -853,29 +1002,16 @@ function ModelPicker(props) {
     return () => { document.body.style.overflow = prev }
   }, [open])
 
-  // Global Escape listener so Esc always closes the dialog directly.
-  React.useEffect(() => {
-    if (!open) return
-    const onKey = (e) => {
-      if (e.key !== 'Escape') return
-      e.preventDefault()
-      e.stopPropagation()
-      if (hiddenPopOpen) { setHiddenPopOpen(false); return }
-      closeModal()
-    }
-    document.addEventListener('keydown', onKey, true)
-    return () => document.removeEventListener('keydown', onKey, true)
-  }, [open, hiddenPopOpen, closeModal])
-
-  // ---------- Render trigger ----------
+  // ---------- Model trigger + reasoning effort capsule ----------
   const triggerDisabled = locked || available === false || isPending
   const triggerTitle = !available
     ? tr('picker.unavailable')
     : locked
       ? tr('picker.locked')
-      : `${currentGroupName ? currentGroupName + ' / ' : ''}${currentModelName}${triggerEffortLabel ? ' · ' + triggerEffortLabel : ''}`
+      : `${currentGroupName ? currentGroupName + ' / ' : ''}${currentModelName}`
 
   const triggerNode = h('div', {
+    className: 'mp-toolbar',
     style: { minWidth: 0, position: 'relative' },
     onMouseDown: (e) => {
       if (e.target.closest('button') == null) e.preventDefault()
@@ -885,7 +1021,7 @@ function ModelPicker(props) {
     h('button', {
       ref: triggerRef,
       type: 'button',
-      className: 'mp-trigger',
+      className: `mp-trigger${open ? ' open' : ''}`,
       'data-model-picker-trigger': '',
       'aria-label': tr('picker.open') + ': ' + triggerTitle,
       'aria-haspopup': 'dialog',
@@ -897,17 +1033,78 @@ function ModelPicker(props) {
     },
       h('span', { className: 'mp-trigger-icon', 'aria-hidden': 'true' }, iconSparkleOutline()),
       h('span', { className: 'mp-trigger-label' }, currentModelName),
-      triggerEffortLabel
-        ? h('span', { className: 'mp-trigger-effort' }, triggerEffortLabel)
-        : null,
       isPending
         ? h('span', { className: 'mp-busy-dot', 'aria-hidden': 'true' })
         : null,
       iconChevron(open),
     ),
+    hasEffort
+      ? h('button', {
+          ref: effortTriggerRef,
+          type: 'button',
+          className: `mp-effort-capsule${effortOpen ? ' open' : ''}${effortBusy ? ' busy' : ''}${effortPulsing ? ' just-changed' : ''}`,
+          'data-model-picker-effort-trigger': '',
+          'aria-label': `${tr('picker.effortGroup')}: ${activeEffortFull}`,
+          'aria-haspopup': 'listbox',
+          'aria-expanded': effortOpen,
+          'aria-busy': effortBusy ? 'true' : undefined,
+          title: `${tr('picker.effortGroup')} · ${activeEffortFull}`,
+          disabled: triggerDisabled,
+          onClick: () => { if (effortOpen) closeEffortPopup(true); else openEffortPopup() },
+        },
+          effortBusy
+            ? h('span', { className: 'mp-effort-spinner', 'aria-hidden': 'true' })
+            : iconEffortBar(12),
+          h('span', { className: 'mp-effort-capsule-label' }, activeEffortShort),
+          iconEffortChevron(effortOpen),
+        )
+      : null,
   )
 
-  if (!open) return triggerNode
+  // Standalone effort capsule rail (floating, compact, no backdrop).
+  const effortPopover = effortOpen && hasEffort
+    ? h('div', {
+        ref: effortPopRef,
+        className: 'mp-effort-pop',
+        style: { left: `${effortPos.left}px`, top: `${effortPos.top}px` },
+        'data-model-picker-effort-pop': '',
+        role: 'presentation',
+        onMouseDown: (e) => e.stopPropagation(),
+        onKeyDown: onEffortPopKeyDown,
+      },
+        effortError
+          ? h('div', { className: 'mp-effort-error', role: 'alert' }, effortError)
+          : null,
+        h('div', { className: 'mp-effort-rail', role: 'listbox', 'aria-label': tr('picker.effortGroup') },
+          h('span', {
+            className: 'mp-effort-glider',
+            'aria-hidden': 'true',
+            style: { '--mp-idx': activeEffortIdx },
+          }),
+          ...curOffered.map((effort) => {
+            const selected = effort.id === activeEffortId
+            return h('button', {
+              key: effort.id,
+              type: 'button',
+              role: 'option',
+              'aria-selected': selected ? 'true' : 'false',
+              className: `mp-effort-option${selected ? ' current' : ''}`,
+              title: effortFullLabel(effort.id, effort),
+              'data-effort': effort.id,
+              disabled: isPending,
+              onClick: () => switchEffort(effort.id),
+            }, effortShortLabel(effort.id))
+          }),
+        ),
+      )
+    : null
+
+  if (!open) {
+    return h(React.Fragment, null,
+      triggerNode,
+      Portal && effortPopover ? h(Portal, null, effortPopover) : (Portal ? null : effortPopover),
+    )
+  }
 
   // ---------- Left rail ----------
   const railNavItem = (id, icon, label, count) => h('button', {
@@ -1016,7 +1213,7 @@ function ModelPicker(props) {
             className: 'mp-banner-retry',
             onClick: () => {
               const a = attemptRef.current
-              if (a) attemptSelect(a.provider, a.model, a.effort)
+              if (a) attemptModelSelect(a.provider, a.model)
             },
           }, tr('picker.retry'))
         : null,
@@ -1056,7 +1253,7 @@ function ModelPicker(props) {
     ))
   }
 
-  // ---------- Model rows ----------
+  // ---------- Model rows (model selection only; reasoning effort is on the capsule) ----------
   const isCrossChannelView = trimmedQuery.length > 0 || scope === 'all' || scope === 'fav' || scope === 'recent'
   let listContent
   if (visible.length === 0) {
@@ -1077,40 +1274,10 @@ function ModelPicker(props) {
       const fav = prefs.favorites.includes(key)
       const isCur = current?.provider === group.id && current?.model === model.id
       const isAct = key === effectiveHighlighted
-      const isItemPending = isPending && state.pending?.provider === group.id && state.pending?.model === model.id
-      const effId = isCur
-        ? (current.reasoningEffort || model.reasoning?.defaultEffort)
-        : defaultEffortFor(model, key, prefs, item.recentEffort)
-      const offered = offeredEfforts(model, group.id)
+      const supportsReasoning = Boolean(model.reasoning?.efforts?.length)
       const badgeText = model.badge
         ? (typeof model.badge === 'string' ? model.badge : (resolveText ? resolveText(model.badge.text) : model.badge.text))
         : null
-
-      const effortControl = offered.length > 0
-        ? h('div', {
-            className: 'mp-efforts',
-            role: 'group',
-            'aria-label': tr('picker.effortGroup'),
-            onClick: e => e.stopPropagation(),
-          }, offered.map((e) => {
-            const isSel = isCur && effId === e.id
-            const isFlash = flash && flash.key === key && flash.effort === e.id
-            const fullName = effortFullLabel(e.id, e)
-            return h('button', {
-              key: e.id,
-              type: 'button',
-              className: `mp-effort-pill${isSel ? ' current' : ''}${isFlash ? ' just-set' : ''}`,
-              title: `${fullName}${isCur ? tr('picker.effortCurrentHint') : tr('picker.effortOtherHint')}`,
-              disabled: isPending,
-              'data-effort': e.id,
-              onClick: (ev) => {
-                ev.stopPropagation()
-                setHighlightedKey(key)
-                attemptSelect(group.id, model.id, e.id)
-              },
-            }, effortShortLabel(e.id))
-          }))
-        : h('span', { className: 'mp-no-effort' }, isItemPending || (isPending && state.pending?.model === model.id) ? tr('picker.switching') : '')
 
       return h('div', {
         key,
@@ -1123,7 +1290,7 @@ function ModelPicker(props) {
         onClick: () => {
           setHighlightedKey(key)
           if (isCur) { closeModal(); return }
-          attemptSelect(group.id, model.id, undefined)
+          attemptModelSelect(group.id, model.id)
         },
       },
         h('button', {
@@ -1148,22 +1315,20 @@ function ModelPicker(props) {
             model.id,
           ),
         ),
-        effortControl,
+        supportsReasoning
+          ? h('span', { className: 'mp-reason-tag', title: tr('picker.reasoning') },
+              iconEffortBar(10),
+              tr('picker.reasoning'),
+            )
+          : null,
       )
     })
   }
 
-  // Footer current effort full name.
-  const curOffered = currentEntry ? offeredEfforts(currentEntry.model, currentEntry.group.id) : []
-  const curEffId = currentEntry?.model.reasoning
-    ? (current.reasoningEffort || currentEntry.model.reasoning.defaultEffort)
-    : null
-  const curEffObj = curOffered.find(e => e.id === curEffId)
-  const curEffName = curEffId ? effortFullLabel(curEffId, curEffObj) : ''
+  // Footer shows current model only; effort switching lives on its own capsule.
   const footerCur = tr('picker.footerCurrent', {
     group: currentGroupName || (current?.provider || '—'),
     model: currentModelName,
-    effort: curEffName ? ` · ${curEffName}` : '',
   })
 
   const modal = h('div', {
@@ -1268,7 +1433,6 @@ function ModelPicker(props) {
           h('span', null, h('kbd', null, 'Esc'), tr('picker.keyClose')),
         ),
       ),
-      toast ? h('div', { className: 'mp-toast', role: 'status' }, toast) : null,
     ),
   )
 
@@ -1277,7 +1441,6 @@ function ModelPicker(props) {
     Portal ? h(Portal, null, modal) : modal,
   )
 }
-
 
 
     return {

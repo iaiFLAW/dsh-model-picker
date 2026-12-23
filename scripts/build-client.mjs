@@ -47,15 +47,17 @@ function parseCssBlocks(src) {
   return blocks
 }
 
+const OBSOLETE_SELECTOR = /\.(?:mp-effort-pill|mp-efforts|mp-no-effort|mp-trigger-effort|mp-toast|mp-body-toast|mp-reason-dot|mp-group-head)\b/
 function isAllowedSelector(sel) {
   const parts = sel.split(',').map(s => s.trim())
-  return parts.length > 0 && parts.every(p => p.startsWith('.mp-'))
+  return parts.length > 0 && parts.every(p => p.startsWith('.mp-') && !OBSOLETE_SELECTOR.test(p))
 }
 
 const cssPieces = []
 for (const block of parseCssBlocks(styleMatch[1])) {
   if (block.header.startsWith('@keyframes')) {
-    if (block.header.startsWith('@keyframes mp')) cssPieces.push(block.raw)
+    const name = block.header.replace(/^@keyframes\s+/, '')
+    if (name.startsWith('mp') && name !== 'mpFlash' && name !== 'mpFadeIn') cssPieces.push(block.raw)
   } else if (block.header.startsWith('@media')) {
     const inner = parseCssBlocks(block.body).filter(b => isAllowedSelector(b.header)).map(b => b.raw).join('\n')
     if (inner.trim()) cssPieces.push(`${block.header} {\n${inner}\n}`)
@@ -66,10 +68,13 @@ for (const block of parseCssBlocks(styleMatch[1])) {
 
 // Extra rules for real DSH integration (not present in prototype static CSS).
 cssPieces.push(`
+.mp-toolbar { display: inline-flex; align-items: center; gap: 6px; min-width: 0; position: relative; }
 .mp-trigger:disabled { opacity: .55; cursor: default; }
 .mp-trigger:disabled:hover { background: transparent; }
-.mp-trigger-label, .mp-trigger-effort { display: var(--dsh-composer-model-text-display, inline-block); }
+.mp-trigger.open { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.mp-trigger-label { display: var(--dsh-composer-model-text-display, inline-block); }
 .mp-trigger-icon { display: var(--dsh-composer-model-icon-display, none); flex: none; }
+.mp-modal .mp-search-input, .mp-modal .mp-search-input:focus, .mp-modal .mp-search-input:focus-visible { border: none; outline: none; box-shadow: none; background: transparent; }
 .mp-failures { margin: 2px 12px 4px; font-size: 11px; color: var(--dsw-alias-state-warn-label); flex: none; }
 .mp-failures-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 8px; background: color-mix(in srgb, var(--dsw-static-amber-500) 10%, transparent); }
 .mp-failures-toggle { border: none; background: none; color: inherit; cursor: pointer; padding: 0; font-size: 11px; text-align: left; flex: 1; }
@@ -78,41 +83,50 @@ cssPieces.push(`
 .mp-retry-mini { border: none; background: transparent; color: var(--dsw-alias-button-info-fill); font-weight: 600; cursor: pointer; font-size: 11px; padding: 0 2px; flex: none; }
 .mp-kbd-esc { font-size: 11px; color: var(--dsw-alias-label-caption); border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; padding: 0 5px; line-height: 16px; flex: none; }
 .mp-modal--shake { animation: mpShake .3s ease; }
-.mp-prov-row { display: flex; align-items: center; gap: 2px; border-radius: 8px; }
-.mp-prov-row:has(.mp-prov-btn.active) { background: var(--dsw-alias-interactive-bg-active); }
-.mp-prov-row .mp-prov-btn { flex: 1; min-width: 0; }
-.mp-prov-btn.active, .mp-prov-btn:hover { background: transparent; }
-.mp-prov-btn { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; border: none; background: transparent; color: var(--dsw-alias-label-primary); padding: 6px 8px; border-radius: 8px; font-size: 12px; cursor: pointer; text-align: left; }
-.mp-prov-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }
-.mp-prov-btn.active { background: var(--dsw-alias-interactive-bg-active); }
-.mp-prov-count { font-size: 10px; color: var(--dsw-alias-label-caption); flex: none; }
-.mp-prov-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dsw-alias-button-info-fill); flex: none; }
-.mp-prov-hide { border: none; background: transparent; color: var(--dsw-alias-label-caption); cursor: pointer; width: 24px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex: none; }
-.mp-prov-hide:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-.mp-rail-scroll { flex: 1; overflow-y: auto; min-height: 0; }
-.mp-rail-footer { position: relative; flex: none; border-top: 1px solid var(--dsw-alias-border-l1); padding: 6px; }
-.mp-hidden-toggle { display: flex; align-items: center; gap: 7px; width: 100%; border: none; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 12px; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
-.mp-hidden-toggle:hover { background: var(--dsw-alias-interactive-bg-hover); }
-.mp-hidden-pop { position: absolute; left: 8px; bottom: calc(100% + 4px); width: 220px; z-index: 20; background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; box-shadow: var(--dsw-elevation-prominent); padding: 8px; }
-.mp-hidden-pop-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--dsw-alias-label-secondary); padding: 2px 4px 6px; }
-.mp-link-btn { border: none; background: transparent; color: var(--dsw-alias-button-info-fill); font-size: 11px; cursor: pointer; padding: 0; }
-.mp-hidden-item { display: flex; align-items: center; justify-content: space-between; width: 100%; border: none; background: transparent; color: var(--dsw-alias-label-primary); font-size: 12px; padding: 6px; border-radius: 6px; cursor: pointer; text-align: left; }
-.mp-hidden-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
-.mp-nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
 .mp-scope-check { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--dsw-alias-label-secondary); cursor: pointer; white-space: nowrap; }
 .mp-banner { margin: 6px 14px 2px; padding: 7px 10px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; line-height: 1.45; }
 .mp-banner--error { background: color-mix(in srgb, var(--dsw-static-red-500) 12%, transparent); color: var(--dsw-alias-state-error-primary); border: 1px solid color-mix(in srgb, var(--dsw-static-red-500) 30%, transparent); }
 .mp-banner--warn { background: color-mix(in srgb, var(--dsw-static-amber-500) 10%, transparent); color: var(--dsw-alias-state-warn-label); }
 .mp-banner-retry { border: 1px solid currentColor; background: transparent; color: inherit; font-size: 11px; border-radius: 6px; padding: 3px 10px; cursor: pointer; flex: none; }
-.mp-effort-pill.just-set { outline: 2px solid var(--dsw-alias-button-info-fill); outline-offset: 1px; }
-.mp-toast { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 30; pointer-events: none; font-size: 12px; padding: 7px 14px; border-radius: 9px; background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base); box-shadow: var(--dsw-elevation-prominent); white-space: nowrap; }
-.mp-body-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2000; pointer-events: none; font-size: 12px; padding: 7px 14px; border-radius: 9px; background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base); box-shadow: var(--dsw-elevation-prominent); transition: opacity .25s ease; }
+.mp-footer-cur { flex: 1; min-width: 0; margin-right: 12px; }
+.mp-reason-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 8%, transparent); color: var(--dsw-alias-label-tertiary); font-size: 10px; line-height: 16px; white-space: nowrap; }
+.mp-reason-tag .mp-effort-glyph { color: var(--dsw-alias-label-caption); }
+
+/* Standalone reasoning-effort capsule in the composer toolbar */
+.mp-effort-capsule { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 22%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 9%, transparent); color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 20px; font-weight: 600; cursor: pointer; flex: none; white-space: nowrap; transition: background .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease; }
+@media (hover: hover) { .mp-effort-capsule:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 15%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 40%, transparent); } }
+.mp-effort-capsule.open { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 16%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 44%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 12%, transparent); }
+.mp-effort-capsule:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); }
+.mp-effort-capsule:active:not(:disabled) { transform: scale(.96); }
+.mp-effort-capsule:disabled { opacity: .55; cursor: default; }
+.mp-effort-capsule .mp-effort-glyph { color: var(--dsw-alias-button-info-fill); }
+.mp-effort-capsule-chevron { display: flex; color: var(--dsw-alias-label-tertiary); transition: transform .18s ease; }
+.mp-effort-capsule.open .mp-effort-capsule-chevron { transform: rotate(180deg); }
+.mp-effort-capsule.just-changed { animation: mpEffortPulse .56s cubic-bezier(.2,.8,.2,1); }
+@keyframes mpEffortPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dsw-alias-button-info-fill) 45%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
+.mp-effort-spinner { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 30%, transparent); border-top-color: var(--dsw-alias-button-info-fill); animation: mpEffortSpin .7s linear infinite; flex: none; box-sizing: border-box; }
+@keyframes mpEffortSpin { to { transform: rotate(360deg); } }
+
+/* Floating pill rail for choosing reasoning effort (no backdrop, no full modal) */
+.mp-effort-pop { position: fixed; z-index: 1300; transform: translateY(-100%); display: flex; flex-direction: column; align-items: center; gap: 6px; animation: mpEffortPopIn .18s cubic-bezier(.2,.8,.2,1); }
+.mp-effort-rail { --mp-cell: 46px; position: relative; display: flex; align-items: center; padding: 4px; border-radius: 999px; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2); box-shadow: var(--dsw-elevation-prominent); }
+.mp-effort-glider { position: absolute; left: 4px; top: 4px; width: var(--mp-cell); height: 28px; border-radius: 999px; pointer-events: none; background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 15%, var(--dsw-alias-bg-layer-1)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-button-info-fill) 32%, transparent), 0 2px 6px color-mix(in srgb, var(--dsw-alias-button-info-fill) 16%, transparent); transform: translateX(calc(var(--mp-idx, 0) * var(--mp-cell))); transition: transform .24s cubic-bezier(.25,.9,.3,1); }
+.mp-effort-option { position: relative; z-index: 1; width: var(--mp-cell); height: 28px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 11px; font-weight: 500; line-height: 28px; text-align: center; cursor: pointer; transition: color .16s ease; }
+@media (hover: hover) { .mp-effort-option:hover:not(:disabled) { color: var(--dsw-alias-label-primary); } }
+.mp-effort-option:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dsw-alias-button-info-fill) 55%, transparent); color: var(--dsw-alias-label-primary); }
+.mp-effort-option.current { color: var(--dsw-alias-label-primary); font-weight: 700; }
+.mp-effort-option:disabled { cursor: default; }
+.mp-effort-error { max-width: 320px; padding: 6px 10px; border-radius: 10px; font-size: 11px; line-height: 1.45; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, var(--dsw-alias-state-error-primary)); border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 26%, transparent); box-shadow: var(--dsw-elevation-panel); text-align: center; word-break: break-word; }
+@keyframes mpEffortPopIn { from { opacity: 0; transform: translateY(calc(-100% + 6px)) scale(.96); } to { opacity: 1; transform: translateY(-100%) scale(1); } }
 @media (max-width: 680px) {
   .mp-modal { width: calc(100vw - 16px); height: min(78dvh, 620px); }
   .mp-rail { width: 132px; }
   .mp-prov-btn { padding-left: 7px; font-size: 12px; }
-  .mp-efforts { flex-wrap: wrap; max-width: 118px; justify-content: flex-end; }
   .mp-keys span:nth-child(n+3) { display: none; }
+}
+@media (max-width: 420px) {
+  .mp-effort-rail { --mp-cell: 38px; }
+  .mp-effort-option { font-size: 10px; }
 }
 `)
 
@@ -186,8 +200,8 @@ console.log(`Built client.js (${bundle.length} bytes)`)
 // Emit standalone locale JSONs for DSH plugin detail page metadata.
 fs.mkdirSync(path.join(root, 'locale'), { recursive: true })
 const meta = {
-  zh: { title: '模型选择器（清爽无广告）', description: '替代原生模型选择器的纯净面板：左侧渠道栏、行内推理档位、收藏与最近使用、渠道隐藏，零广告零遥测。' },
-  en: { title: 'Model Picker', description: 'A clean, ad-free Spotlight model picker for DeepSeek Harness: provider rail, inline effort pills, favorites, recents and provider hiding.' },
+  zh: { title: '模型选择器（清爽无广告）', description: '替代原生模型选择器的纯净面板：左侧渠道栏、收藏与最近使用、渠道隐藏；双栏面板只负责切换模型，切换推理档位使用独立的流畅胶囊，零广告零遥测。' },
+  en: { title: 'Model Picker', description: 'A clean, ad-free Spotlight model picker for DeepSeek Harness: provider rail, favorites, recents and provider hiding. The two-pane modal is only for switching models; reasoning effort uses a separate sleek capsule.' },
 }
 for (const lang of ['zh', 'en']) {
   fs.writeFileSync(

@@ -61,6 +61,17 @@ function iconChevron(open) {
   return h('span', { className: `mp-trigger-chevron${open ? ' open' : ''}`, 'aria-hidden': 'true' },
     svgIcon({ size: 12, strokeWidth: 2 }, h('path', { key: 'p', d: 'm6 9 6 6 6-6' })))
 }
+function iconEffortBar(size = 12) {
+  return h('span', { className: 'mp-effort-glyph', 'aria-hidden': 'true' },
+    svgIcon({ size, strokeWidth: 2.2 },
+      h('path', { key: 'a', d: 'M5 18v-4' }),
+      h('path', { key: 'b', d: 'M12 18V9' }),
+      h('path', { key: 'c', d: 'M19 18V4' })))
+}
+function iconEffortChevron(open) {
+  return h('span', { className: `mp-effort-capsule-chevron${open ? ' open' : ''}`, 'aria-hidden': 'true' },
+    svgIcon({ size: 10, strokeWidth: 2.2 }, h('path', { key: 'p', d: 'm6 9 6 6 6-6' })))
+}
 function iconClose(size = 15) {
   return svgIcon({ size, strokeWidth: 2 }, h('path', { key: 'p', d: 'M18 6 6 18M6 6l12 12' }))
 }
@@ -83,26 +94,6 @@ function commitSharedPrefs(next) {
   const clean = sanitizePrefs(next)
   try { savePrefs(window.localStorage, clean) } catch { /* ignore */ }
   for (const fn of prefListeners) fn(clean)
-}
-
-/** Short global toast on document.body after the panel closes. */
-let bodyToastTimer = null
-let bodyToastEl = null
-function showBodyToast(text) {
-  try {
-    if (!bodyToastEl || !document.body.contains(bodyToastEl)) {
-      bodyToastEl = document.createElement('div')
-      bodyToastEl.className = 'mp-body-toast'
-      bodyToastEl.setAttribute('role', 'status')
-      document.body.appendChild(bodyToastEl)
-    }
-    bodyToastEl.textContent = text
-    bodyToastEl.style.opacity = '1'
-    clearTimeout(bodyToastTimer)
-    bodyToastTimer = setTimeout(() => {
-      if (bodyToastEl) bodyToastEl.style.opacity = '0'
-    }, 1800)
-  } catch { /* non-DOM environment */ }
 }
 
 function extractErrorMessage(res, fallback) {
@@ -148,6 +139,7 @@ function ModelPicker(props) {
   const current = state.current
   const busy = state.pending != null
 
+  // Model-picker modal state (only opened for switching models).
   const [open, setOpen] = React.useState(false)
   const [prefs, setPrefs] = React.useState(readSharedPrefs)
   const [scope, setScope] = React.useState('all')
@@ -159,19 +151,26 @@ function ModelPicker(props) {
   const [localBusy, setLocalBusy] = React.useState(false)
   const [errorMsg, setErrorMsg] = React.useState(null)
   const [shakeSeq, setShakeSeq] = React.useState(0)
-  const [flash, setFlash] = React.useState(null)
-  const [toast, setToast] = React.useState(null)
+
+  // Standalone reasoning-effort capsule state (never opens the model modal).
+  const [effortOpen, setEffortOpen] = React.useState(false)
+  const [effortPos, setEffortPos] = React.useState({ left: 0, top: 0 })
+  const [effortBusy, setEffortBusy] = React.useState(false)
+  const [pendingEffort, setPendingEffort] = React.useState(null)
+  const [effortError, setEffortError] = React.useState(null)
+  const [effortPulsing, setEffortPulsing] = React.useState(false)
 
   const triggerRef = React.useRef(null)
   const modalRef = React.useRef(null)
   const searchRef = React.useRef(null)
   const listRef = React.useRef(null)
+  const effortTriggerRef = React.useRef(null)
+  const effortPopRef = React.useRef(null)
   const scrollNextRef = React.useRef(false)
-  const toastTimerRef = React.useRef(null)
-  const flashTimerRef = React.useRef(null)
   const attemptRef = React.useRef(null)
+  const effortPulseTimerRef = React.useRef(null)
 
-  const isPending = busy || localBusy
+  const isPending = busy || localBusy || effortBusy
 
   React.useEffect(() => {
     const onPrefs = next => setPrefs(next)
@@ -180,8 +179,7 @@ function ModelPicker(props) {
   }, [])
 
   React.useEffect(() => () => {
-    clearTimeout(toastTimerRef.current)
-    clearTimeout(flashTimerRef.current)
+    clearTimeout(effortPulseTimerRef.current)
   }, [])
 
   const loadRef = React.useRef(load)
@@ -191,31 +189,77 @@ function ModelPicker(props) {
     try { loadRef.current() } catch { /* ignore */ }
   }, [open])
 
-  const showToast = React.useCallback((text) => {
-    clearTimeout(toastTimerRef.current)
-    setToast(text)
-    toastTimerRef.current = setTimeout(() => setToast(null), 1800)
-  }, [])
-
   const closeModal = React.useCallback(() => {
     setOpen(false)
     setHiddenPopOpen(false)
     setErrorMsg(null)
-    requestAnimationFrame(() => {
-      try { triggerRef.current?.focus() } catch { /* ignore */ }
-    })
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        try { triggerRef.current?.focus() } catch { /* ignore */ }
+      })
+    }
+  }, [])
+
+  const closeEffortPopup = React.useCallback((focusBack = false) => {
+    setEffortOpen(false)
+    setEffortError(null)
+    if (focusBack && typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        try { effortTriggerRef.current?.focus() } catch { /* ignore */ }
+      })
+    }
   }, [])
 
   const openModal = React.useCallback(() => {
     if (locked || available === false || isPending) return
+    setEffortOpen(false)
+    setEffortError(null)
     setErrorMsg(null)
     setHiddenPopOpen(false)
     setHighlightedKey(null)
+    setQuery('')
+    setScope('all')
+    setSearchInCurrentProvider(false)
     setOpen(true)
-    requestAnimationFrame(() => {
-      try { searchRef.current?.focus() } catch { /* ignore */ }
-    })
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        try { searchRef.current?.focus() } catch { /* ignore */ }
+      })
+    }
   }, [locked, available, isPending])
+
+  // Global Escape handling: close whichever surface is open (effort capsule first, else modal).
+  React.useEffect(() => {
+    if (!open && !effortOpen) return
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      if (open) {
+        if (hiddenPopOpen) { setHiddenPopOpen(false); return }
+        closeModal()
+      } else if (effortOpen) {
+        closeEffortPopup(true)
+      }
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [open, effortOpen, hiddenPopOpen, closeModal, closeEffortPopup])
+
+  // Close the effort popover when clicking outside it and its capsule.
+  React.useEffect(() => {
+    if (!effortOpen) return
+    const onPointerDown = (e) => {
+      const trg = effortTriggerRef.current
+      const pop = effortPopRef.current
+      if (trg && trg.contains && trg.contains(e.target)) return
+      if (pop && pop.contains && pop.contains(e.target)) return
+      setEffortOpen(false)
+      setEffortError(null)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+  }, [effortOpen])
 
   const applyPrefs = React.useCallback((next) => {
     commitSharedPrefs(next)
@@ -227,8 +271,7 @@ function ModelPicker(props) {
     applyPrefs(hideProvider(prefs, pid))
     if (scope === `prov:${pid}`) setScope('all')
     setHiddenPopOpen(false)
-    showToast(tr('picker.providerHiddenToast'))
-  }, [applyPrefs, prefs, scope, showToast, tr])
+  }, [applyPrefs, prefs, scope])
 
   const doRestoreProvider = React.useCallback((pid) => {
     applyPrefs(restoreProvider(prefs, pid))
@@ -261,42 +304,124 @@ function ModelPicker(props) {
     return localized !== key ? localized : String(effId || '')
   }, [tr])
 
-  // Current model trigger label & effort label.
+  // Current model information.
   const currentEntry = current ? index.modelMap.get(modelKey(current.provider, current.model)) : null
   const currentGroupName = currentEntry?.group.name || current?.provider || ''
   const currentModelName = currentEntry
     ? (currentEntry.model.name || currentEntry.model.id)
     : (current?.model || tr('picker.allModels'))
 
-  let triggerEffortLabel = ''
-  if (currentEntry?.model.reasoning && Array.isArray(currentEntry.model.reasoning.efforts)) {
-    const effId = current.reasoningEffort || currentEntry.model.reasoning.defaultEffort
-    const found = effId ? currentEntry.model.reasoning.efforts.find(e => e.id === effId) : null
-    if (found) triggerEffortLabel = found.name || effortShortLabel(effId)
-    else if (current.reasoningEffort) triggerEffortLabel = current.reasoningEffort
-    else if (state.retainedEffort) triggerEffortLabel = state.retainedEffort
-  }
+  const currentModel = currentEntry?.model || null
+  const curOffered = React.useMemo(
+    () => (currentEntry ? offeredEfforts(currentEntry.model, currentEntry.group.id) : []),
+    [currentEntry],
+  )
+  const hasEffort = Boolean(currentEntry && curOffered.length > 0)
+  const curDefaultEffId = hasEffort
+    ? (current.reasoningEffort || currentModel.reasoning?.defaultEffort || curOffered[0]?.id || null)
+    : null
+  const activeEffortId = effortBusy && pendingEffort ? pendingEffort : curDefaultEffId
+  const activeEffortObj = curOffered.find(e => e.id === activeEffortId)
+  const activeEffortFull = activeEffortId ? effortFullLabel(activeEffortId, activeEffortObj) : ''
+  const activeEffortShort = activeEffortId ? effortShortLabel(activeEffortId) : ''
+  const activeEffortIdx = Math.max(0, curOffered.findIndex(e => e.id === activeEffortId))
 
-  const attemptSelect = React.useCallback((provider, modelId, effortOverride) => {
+  // Close the effort popover if the current model stops exposing reasoning efforts.
+  React.useEffect(() => {
+    if (!hasEffort && effortOpen) setEffortOpen(false)
+  }, [hasEffort, effortOpen])
+
+  // Position the floating effort capsule rail just above its trigger.
+  React.useEffect(() => {
+    if (!effortOpen) return
+    const measure = () => {
+      const el = effortTriggerRef.current
+      if (!el || typeof el.getBoundingClientRect !== 'function') return
+      const rect = el.getBoundingClientRect()
+      const pop = effortPopRef.current
+      const popW = pop && pop.offsetWidth ? pop.offsetWidth : (curOffered.length * 46 + 10)
+      const margin = 8
+      let left = rect.left + rect.width / 2 - popW / 2
+      if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
+        left = Math.max(margin, Math.min(left, window.innerWidth - popW - margin))
+      }
+      setEffortPos({ left, top: Math.max(margin, rect.top - 8) })
+    }
+    measure()
+    let raf = null
+    if (typeof requestAnimationFrame === 'function') {
+      raf = requestAnimationFrame(() => {
+        measure()
+        try {
+          const selected = effortPopRef.current?.querySelector('.mp-effort-option.current') || effortPopRef.current?.querySelector('.mp-effort-option')
+          if (selected && !effortPopRef.current.contains(document.activeElement)) selected.focus({ preventScroll: true })
+        } catch { /* ignore */ }
+      })
+    }
+    window.addEventListener?.('resize', measure)
+    window.addEventListener?.('scroll', measure, true)
+    return () => {
+      if (raf != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf)
+      window.removeEventListener?.('resize', measure)
+      window.removeEventListener?.('scroll', measure, true)
+    }
+  }, [effortOpen, curOffered.length])
+
+  const openEffortPopup = React.useCallback(() => {
+    if (locked || available === false || isPending || !hasEffort) return
+    setEffortError(null)
+    const el = effortTriggerRef.current
+    if (el && typeof el.getBoundingClientRect === 'function') {
+      const rect = el.getBoundingClientRect()
+      const popW = curOffered.length * 46 + 10
+      const margin = 8
+      let left = rect.left + rect.width / 2 - popW / 2
+      if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
+        left = Math.max(margin, Math.min(left, window.innerWidth - popW - margin))
+      }
+      setEffortPos({ left, top: Math.max(margin, rect.top - 8) })
+    }
+    setEffortOpen(true)
+  }, [locked, available, isPending, hasEffort, curOffered.length])
+
+  const onEffortPopKeyDown = React.useCallback((e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      closeEffortPopup(true)
+      return
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault()
+      e.stopPropagation()
+      const pop = effortPopRef.current
+      if (!pop) return
+      const options = Array.from(pop.querySelectorAll('.mp-effort-option:not(:disabled)'))
+      if (!options.length) return
+      const idx = options.indexOf(document.activeElement)
+      const next = idx < 0 ? 0 : (idx + (e.key === 'ArrowRight' ? 1 : -1) + options.length) % options.length
+      options[next].focus()
+    }
+  }, [closeEffortPopup])
+
+  const pulseEffortCapsule = React.useCallback(() => {
+    clearTimeout(effortPulseTimerRef.current)
+    setEffortPulsing(true)
+    effortPulseTimerRef.current = setTimeout(() => setEffortPulsing(false), 560)
+  }, [])
+
+  // Switch model only: triggered from the model-picker modal rows.
+  const attemptModelSelect = React.useCallback((provider, modelId) => {
     if (locked || isPending || available === false || typeof select !== 'function') return
     const key = modelKey(provider, modelId)
     const entry = index.modelMap.get(key)
     const model = entry?.model
-    const sameModel = current?.provider === provider && current?.model === modelId
-    const offered = offeredEfforts(model, provider)
-    let eff = effortOverride
-    if (eff !== undefined && !offered.some(e => e.id === eff)) eff = undefined
-    if (eff === undefined && !sameModel) {
-      eff = defaultEffortFor(model, key, prefs, entry?.recentEffort)
-    }
-    if (eff === undefined && sameModel && current?.reasoningEffort) {
-      eff = current.reasoningEffort
-    }
+    const eff = defaultEffortFor(model, key, prefs, entry?.recentEffort)
 
     const selection = { provider, model: modelId }
     if (eff) selection.reasoningEffort = eff
 
-    attemptRef.current = { provider, model: modelId, effort: eff }
+    attemptRef.current = { provider, model: modelId }
     setLocalBusy(true)
     setErrorMsg(null)
 
@@ -304,7 +429,7 @@ function ModelPicker(props) {
       .then(() => select(selection))
       .then((res) => {
         setLocalBusy(false)
-        // directory.select resolves with { ok: false } or undefined on store error in some versions.
+        // directory.select resolves with { ok: false, error } on failure.
         const snapshot = directory.getSnapshot?.() || {}
         const ok = res ? res.ok !== false : snapshot.status !== 'error'
         if (!ok) {
@@ -316,23 +441,8 @@ function ModelPicker(props) {
           setShakeSeq(s => s + 1)
           return
         }
-
         applyPrefs(recordRecent(prefs, key, eff))
-        const effObj = offered.find(e => e.id === eff)
-        if (sameModel) {
-          if (eff) {
-            setFlash({ key, effort: eff })
-            clearTimeout(flashTimerRef.current)
-            flashTimerRef.current = setTimeout(() => setFlash(null), 900)
-            showToast(tr('picker.effortChangedToast', { effort: effortFullLabel(eff, effObj) }))
-          } else {
-            closeModal()
-          }
-          return
-        }
         closeModal()
-        const label = model ? (model.name || model.id) : modelId
-        showBodyToast(tr('picker.modelEnabledToast', { model: label }))
       })
       .catch((err) => {
         setLocalBusy(false)
@@ -341,7 +451,56 @@ function ModelPicker(props) {
         setErrorMsg(tr('picker.errorPrefix', { msg: friendly }))
         setShakeSeq(s => s + 1)
       })
-  }, [locked, isPending, available, select, index, current, prefs, applyPrefs, closeModal, directory, showToast, tr, effortFullLabel])
+  }, [locked, isPending, available, select, index, prefs, applyPrefs, closeModal, directory, tr])
+
+  // Switch reasoning effort inline via the capsule, never opening the model modal.
+  const switchEffort = React.useCallback((effortId) => {
+    if (!current || !currentEntry || locked || available === false || typeof select !== 'function') return
+    if (isPending) return
+    if (!curOffered.some(e => e.id === effortId)) return
+    if (effortId === curDefaultEffId) {
+      closeEffortPopup(true)
+      return
+    }
+    const key = modelKey(current.provider, current.model)
+    const selection = { provider: current.provider, model: current.model, reasoningEffort: effortId }
+    setEffortBusy(true)
+    setPendingEffort(effortId)
+    setEffortError(null)
+
+    Promise.resolve()
+      .then(() => select(selection))
+      .then((res) => {
+        setEffortBusy(false)
+        const snapshot = directory.getSnapshot?.() || {}
+        const ok = res ? res.ok !== false : snapshot.status !== 'error'
+        if (!ok) {
+          const raw = extractErrorMessage(res, snapshot.error || 'select failed')
+          const friendly = /writer-held|session\/writer-held|occupied/i.test(raw)
+            ? tr('picker.errorOccupied')
+            : raw
+          setPendingEffort(null)
+          setEffortError(tr('picker.errorPrefix', { msg: friendly }))
+          return
+        }
+        applyPrefs(recordRecent(prefs, key, effortId))
+        setPendingEffort(null)
+        setEffortOpen(false)
+        pulseEffortCapsule()
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => {
+            try { effortTriggerRef.current?.focus() } catch { /* ignore */ }
+          })
+        }
+      })
+      .catch((err) => {
+        setEffortBusy(false)
+        setPendingEffort(null)
+        const raw = err && err.message ? String(err.message) : String(err || 'select failed')
+        const friendly = /writer-held|occupied/i.test(raw) ? tr('picker.errorOccupied') : raw
+        setEffortError(tr('picker.errorPrefix', { msg: friendly }))
+      })
+  }, [current, currentEntry, locked, available, select, isPending, curOffered, curDefaultEffId, closeEffortPopup, prefs, applyPrefs, directory, tr, pulseEffortCapsule])
 
   // Scroll highlighted row into view when requested by keyboard navigation.
   React.useEffect(() => {
@@ -377,7 +536,7 @@ function ModelPicker(props) {
       if (!item) return
       const isCur = current?.provider === item.group.id && current?.model === item.model.id
       if (isCur) { closeModal(); return }
-      attemptSelect(item.group.id, item.model.id, undefined)
+      attemptModelSelect(item.group.id, item.model.id)
       return
     }
     if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) {
@@ -397,9 +556,9 @@ function ModelPicker(props) {
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
     }
-  }, [hiddenPopOpen, closeModal, visible, effectiveHighlighted, current, attemptSelect, doToggleFav])
+  }, [hiddenPopOpen, closeModal, visible, effectiveHighlighted, current, attemptModelSelect, doToggleFav])
 
-  // Lock body scroll while open to prevent background bleed on small viewports.
+  // Lock body scroll only while the full model modal is open.
   React.useEffect(() => {
     if (!open) return
     const prev = document.body.style.overflow
@@ -407,29 +566,16 @@ function ModelPicker(props) {
     return () => { document.body.style.overflow = prev }
   }, [open])
 
-  // Global Escape listener so Esc always closes the dialog directly.
-  React.useEffect(() => {
-    if (!open) return
-    const onKey = (e) => {
-      if (e.key !== 'Escape') return
-      e.preventDefault()
-      e.stopPropagation()
-      if (hiddenPopOpen) { setHiddenPopOpen(false); return }
-      closeModal()
-    }
-    document.addEventListener('keydown', onKey, true)
-    return () => document.removeEventListener('keydown', onKey, true)
-  }, [open, hiddenPopOpen, closeModal])
-
-  // ---------- Render trigger ----------
+  // ---------- Model trigger + reasoning effort capsule ----------
   const triggerDisabled = locked || available === false || isPending
   const triggerTitle = !available
     ? tr('picker.unavailable')
     : locked
       ? tr('picker.locked')
-      : `${currentGroupName ? currentGroupName + ' / ' : ''}${currentModelName}${triggerEffortLabel ? ' · ' + triggerEffortLabel : ''}`
+      : `${currentGroupName ? currentGroupName + ' / ' : ''}${currentModelName}`
 
   const triggerNode = h('div', {
+    className: 'mp-toolbar',
     style: { minWidth: 0, position: 'relative' },
     onMouseDown: (e) => {
       if (e.target.closest('button') == null) e.preventDefault()
@@ -439,7 +585,7 @@ function ModelPicker(props) {
     h('button', {
       ref: triggerRef,
       type: 'button',
-      className: 'mp-trigger',
+      className: `mp-trigger${open ? ' open' : ''}`,
       'data-model-picker-trigger': '',
       'aria-label': tr('picker.open') + ': ' + triggerTitle,
       'aria-haspopup': 'dialog',
@@ -451,17 +597,78 @@ function ModelPicker(props) {
     },
       h('span', { className: 'mp-trigger-icon', 'aria-hidden': 'true' }, iconSparkleOutline()),
       h('span', { className: 'mp-trigger-label' }, currentModelName),
-      triggerEffortLabel
-        ? h('span', { className: 'mp-trigger-effort' }, triggerEffortLabel)
-        : null,
       isPending
         ? h('span', { className: 'mp-busy-dot', 'aria-hidden': 'true' })
         : null,
       iconChevron(open),
     ),
+    hasEffort
+      ? h('button', {
+          ref: effortTriggerRef,
+          type: 'button',
+          className: `mp-effort-capsule${effortOpen ? ' open' : ''}${effortBusy ? ' busy' : ''}${effortPulsing ? ' just-changed' : ''}`,
+          'data-model-picker-effort-trigger': '',
+          'aria-label': `${tr('picker.effortGroup')}: ${activeEffortFull}`,
+          'aria-haspopup': 'listbox',
+          'aria-expanded': effortOpen,
+          'aria-busy': effortBusy ? 'true' : undefined,
+          title: `${tr('picker.effortGroup')} · ${activeEffortFull}`,
+          disabled: triggerDisabled,
+          onClick: () => { if (effortOpen) closeEffortPopup(true); else openEffortPopup() },
+        },
+          effortBusy
+            ? h('span', { className: 'mp-effort-spinner', 'aria-hidden': 'true' })
+            : iconEffortBar(12),
+          h('span', { className: 'mp-effort-capsule-label' }, activeEffortShort),
+          iconEffortChevron(effortOpen),
+        )
+      : null,
   )
 
-  if (!open) return triggerNode
+  // Standalone effort capsule rail (floating, compact, no backdrop).
+  const effortPopover = effortOpen && hasEffort
+    ? h('div', {
+        ref: effortPopRef,
+        className: 'mp-effort-pop',
+        style: { left: `${effortPos.left}px`, top: `${effortPos.top}px` },
+        'data-model-picker-effort-pop': '',
+        role: 'presentation',
+        onMouseDown: (e) => e.stopPropagation(),
+        onKeyDown: onEffortPopKeyDown,
+      },
+        effortError
+          ? h('div', { className: 'mp-effort-error', role: 'alert' }, effortError)
+          : null,
+        h('div', { className: 'mp-effort-rail', role: 'listbox', 'aria-label': tr('picker.effortGroup') },
+          h('span', {
+            className: 'mp-effort-glider',
+            'aria-hidden': 'true',
+            style: { '--mp-idx': activeEffortIdx },
+          }),
+          ...curOffered.map((effort) => {
+            const selected = effort.id === activeEffortId
+            return h('button', {
+              key: effort.id,
+              type: 'button',
+              role: 'option',
+              'aria-selected': selected ? 'true' : 'false',
+              className: `mp-effort-option${selected ? ' current' : ''}`,
+              title: effortFullLabel(effort.id, effort),
+              'data-effort': effort.id,
+              disabled: isPending,
+              onClick: () => switchEffort(effort.id),
+            }, effortShortLabel(effort.id))
+          }),
+        ),
+      )
+    : null
+
+  if (!open) {
+    return h(React.Fragment, null,
+      triggerNode,
+      Portal && effortPopover ? h(Portal, null, effortPopover) : (Portal ? null : effortPopover),
+    )
+  }
 
   // ---------- Left rail ----------
   const railNavItem = (id, icon, label, count) => h('button', {
@@ -570,7 +777,7 @@ function ModelPicker(props) {
             className: 'mp-banner-retry',
             onClick: () => {
               const a = attemptRef.current
-              if (a) attemptSelect(a.provider, a.model, a.effort)
+              if (a) attemptModelSelect(a.provider, a.model)
             },
           }, tr('picker.retry'))
         : null,
@@ -610,7 +817,7 @@ function ModelPicker(props) {
     ))
   }
 
-  // ---------- Model rows ----------
+  // ---------- Model rows (model selection only; reasoning effort is on the capsule) ----------
   const isCrossChannelView = trimmedQuery.length > 0 || scope === 'all' || scope === 'fav' || scope === 'recent'
   let listContent
   if (visible.length === 0) {
@@ -631,40 +838,10 @@ function ModelPicker(props) {
       const fav = prefs.favorites.includes(key)
       const isCur = current?.provider === group.id && current?.model === model.id
       const isAct = key === effectiveHighlighted
-      const isItemPending = isPending && state.pending?.provider === group.id && state.pending?.model === model.id
-      const effId = isCur
-        ? (current.reasoningEffort || model.reasoning?.defaultEffort)
-        : defaultEffortFor(model, key, prefs, item.recentEffort)
-      const offered = offeredEfforts(model, group.id)
+      const supportsReasoning = Boolean(model.reasoning?.efforts?.length)
       const badgeText = model.badge
         ? (typeof model.badge === 'string' ? model.badge : (resolveText ? resolveText(model.badge.text) : model.badge.text))
         : null
-
-      const effortControl = offered.length > 0
-        ? h('div', {
-            className: 'mp-efforts',
-            role: 'group',
-            'aria-label': tr('picker.effortGroup'),
-            onClick: e => e.stopPropagation(),
-          }, offered.map((e) => {
-            const isSel = isCur && effId === e.id
-            const isFlash = flash && flash.key === key && flash.effort === e.id
-            const fullName = effortFullLabel(e.id, e)
-            return h('button', {
-              key: e.id,
-              type: 'button',
-              className: `mp-effort-pill${isSel ? ' current' : ''}${isFlash ? ' just-set' : ''}`,
-              title: `${fullName}${isCur ? tr('picker.effortCurrentHint') : tr('picker.effortOtherHint')}`,
-              disabled: isPending,
-              'data-effort': e.id,
-              onClick: (ev) => {
-                ev.stopPropagation()
-                setHighlightedKey(key)
-                attemptSelect(group.id, model.id, e.id)
-              },
-            }, effortShortLabel(e.id))
-          }))
-        : h('span', { className: 'mp-no-effort' }, isItemPending || (isPending && state.pending?.model === model.id) ? tr('picker.switching') : '')
 
       return h('div', {
         key,
@@ -677,7 +854,7 @@ function ModelPicker(props) {
         onClick: () => {
           setHighlightedKey(key)
           if (isCur) { closeModal(); return }
-          attemptSelect(group.id, model.id, undefined)
+          attemptModelSelect(group.id, model.id)
         },
       },
         h('button', {
@@ -702,22 +879,20 @@ function ModelPicker(props) {
             model.id,
           ),
         ),
-        effortControl,
+        supportsReasoning
+          ? h('span', { className: 'mp-reason-tag', title: tr('picker.reasoning') },
+              iconEffortBar(10),
+              tr('picker.reasoning'),
+            )
+          : null,
       )
     })
   }
 
-  // Footer current effort full name.
-  const curOffered = currentEntry ? offeredEfforts(currentEntry.model, currentEntry.group.id) : []
-  const curEffId = currentEntry?.model.reasoning
-    ? (current.reasoningEffort || currentEntry.model.reasoning.defaultEffort)
-    : null
-  const curEffObj = curOffered.find(e => e.id === curEffId)
-  const curEffName = curEffId ? effortFullLabel(curEffId, curEffObj) : ''
+  // Footer shows current model only; effort switching lives on its own capsule.
   const footerCur = tr('picker.footerCurrent', {
     group: currentGroupName || (current?.provider || '—'),
     model: currentModelName,
-    effort: curEffName ? ` · ${curEffName}` : '',
   })
 
   const modal = h('div', {
@@ -822,7 +997,6 @@ function ModelPicker(props) {
           h('span', null, h('kbd', null, 'Esc'), tr('picker.keyClose')),
         ),
       ),
-      toast ? h('div', { className: 'mp-toast', role: 'status' }, toast) : null,
     ),
   )
 
@@ -831,13 +1005,3 @@ function ModelPicker(props) {
     Portal ? h(Portal, null, modal) : modal,
   )
 }
-
-// Body toast styles appended to the sheet string at module init.
-MODEL_PICKER_CSS += `
-.mp-body-toast {
-  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
-  z-index: 2000; pointer-events: none; font-size: 12px; padding: 7px 14px;
-  border-radius: 9px; background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base);
-  box-shadow: var(--dsw-elevation-prominent); transition: opacity .25s ease;
-}
-`
