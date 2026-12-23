@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ['22', '24']
+    steps:
+      - name: Checkout (full history for the privacy gate)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Verify generated artifacts match committed files
+        run: npm run check:build
+
+      - name: Syntax check all JavaScript sources and tests
+        run: npm run check:syntax
+
+      - name: Verify npm package inventory and MIT license
+        run: npm run check:pack
+
+      - name: Run tests and full privacy gate
+        run: npm test
+
+      - name: Verify build did not dirty generated artifacts
+        run: git diff --exit-code -- client.js locale/zh.json locale/en.json

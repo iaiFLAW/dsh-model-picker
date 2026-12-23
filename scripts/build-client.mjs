@@ -176,61 +176,167 @@ window.__ModuleLoader__.load({
 `
 
 const footer = `
+    const MODEL_PICKER_UNAVAILABLE = 'Model selection is unavailable'
+    const MODEL_PICKER_UNAVAILABLE_STORE = {
+      subscribe: () => () => {},
+      getSnapshot: () => EMPTY_DIRECTORY_SNAPSHOT,
+    }
+    const unavailableSelection = () => ({
+      ok: false,
+      error: { code: 'unavailable', message: MODEL_PICKER_UNAVAILABLE },
+    })
+    const modelSelectable = (address) => address === undefined || address.mode === 'continuable'
+    function probeSessionAddress(sessions, sessionId) {
+      if (!sessions) return { ok: false, address: undefined }
+      if (typeof sessions.subagentAddress !== 'function') return { ok: false, address: undefined }
+      try {
+        return { ok: true, address: sessions.subagentAddress(sessionId) }
+      } catch {
+        return { ok: false, address: undefined }
+      }
+    }
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'sessions'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), NS + ': dictionaries')
 
-        const modelSelectable = (address) => address === undefined || address.mode === 'continuable'
-        let sessions = null
-        try { sessions = ctx.sessions } catch { sessions = null }
+        let fallbackSlots = null
+        try { fallbackSlots = ctx.slots || (typeof ctx.get === 'function' ? ctx.get('slots') : null) || null } catch { fallbackSlots = null }
 
-        ctx.slots.inject('conversation.input.model', () => ctx.slots.register({
-          name: 'conversation.input.model',
-          locale: NS,
-          priority: -1,
-          inject: (sessionId) => {
-            const models = ctx.get('modelDirectories') || ctx.modelDirectories
-            if (!models || typeof models.directoryFor !== 'function') {
-              throw new Error('dsh-model-picker: modelDirectories service is unavailable')
-            }
-            const directory = models.directoryFor(sessionId)
-            const address = sessions ? sessions.subagentAddress(sessionId) : undefined
-            const available = modelSelectable(address)
-            return {
-              available,
-              directory: directory.store,
-              load: () => {
-                if (!available) return
-                directory.load().catch(() => {})
-              },
-              resolveText: (text) => ctx.locale.resolveText(text),
-              select: (selection) => available
-                ? directory.select(selection)
-                : Promise.resolve({ ok: false, error: { code: 'unavailable', message: 'Model selection unavailable' } }),
-            }
-          },
-        }, ModelPicker))
+        const resolveText = (text) => {
+          try {
+            if (ctx.locale && typeof ctx.locale.resolveText === 'function') return ctx.locale.resolveText(text)
+          } catch { /* fall through to raw string */ }
+          return typeof text === 'string' ? text : String(text ?? '')
+        }
+
+        const resolveModels = (scope) => {
+          try {
+            let models
+            if (scope && typeof scope.get === 'function') models = scope.get('modelDirectories')
+            if (!models && typeof ctx.get === 'function') models = ctx.get('modelDirectories')
+            if (!models) models = (scope && scope.modelDirectories) || ctx.modelDirectories
+            return models || null
+          } catch {
+            return null
+          }
+        }
+
+        const resolveSessions = (scope) => {
+          try {
+            let sessions
+            if (scope && typeof scope.get === 'function') sessions = scope.get('sessions')
+            if (!sessions && typeof ctx.get === 'function') sessions = ctx.get('sessions')
+            if (!sessions) sessions = (scope && scope.sessions) || ctx.sessions
+            return sessions || null
+          } catch {
+            return null
+          }
+        }
+
+        const registerWith = (scope, models, sessions) => {
+          const slots = (scope && scope.slots) || fallbackSlots
+          if (!slots || typeof slots.inject !== 'function' || typeof slots.register !== 'function') return false
+          slots.inject('conversation.input.model', () => slots.register({
+            name: 'conversation.input.model',
+            locale: NS,
+            priority: -1,
+            inject: (sessionId) => {
+              const unavailable = () => ({
+                available: false,
+                directory: MODEL_PICKER_UNAVAILABLE_STORE,
+                load: () => {},
+                resolveText,
+                select: () => Promise.resolve(unavailableSelection()),
+              })
+              if (!models || typeof models.directoryFor !== 'function') return unavailable()
+              let directory = null
+              try {
+                directory = models.directoryFor(sessionId)
+              } catch {
+                return unavailable()
+              }
+              if (!directory || typeof directory !== 'object') return unavailable()
+              const store = directory.store
+              if (!store || typeof store.subscribe !== 'function' || typeof store.getSnapshot !== 'function') return unavailable()
+              if (typeof directory.select !== 'function' || typeof directory.load !== 'function') return unavailable()
+              const addressResult = probeSessionAddress(sessions, sessionId)
+              const available = addressResult.ok && modelSelectable(addressResult.address)
+              return {
+                available,
+                directory: store,
+                load: () => {
+                  if (!available) return
+                  try {
+                    const pendingLoad = directory.load()
+                    if (pendingLoad && typeof pendingLoad.catch === 'function') pendingLoad.catch(() => { /* surfaced on the store */ })
+                  } catch { /* load is advisory; store exposes errors */ }
+                },
+                resolveText,
+                select: (selection) => {
+                  if (!available || typeof directory.select !== 'function') return Promise.resolve(unavailableSelection())
+                  try {
+                    return Promise.resolve(directory.select(selection))
+                  } catch (err) {
+                    return Promise.reject(err)
+                  }
+                },
+              }
+            },
+          }, ModelPicker))
+          return true
+        }
+
+        // Follow the official model-selection pattern: only claim the composer
+        // seat while ModelDirectoryResolver is available. If the official plugin
+        // is disabled or absent, do not register and never throw during render.
+        if (typeof ctx.inject === 'function') {
+          try {
+            ctx.inject(['slots', 'modelDirectories', 'sessions'], (scope) => {
+              const target = scope || ctx
+              const models = resolveModels(target)
+              const sessions = resolveSessions(target)
+              if (models) registerWith(target, models, sessions)
+            })
+          } catch { /* missing/broken service must not break the composer */ }
+        } else {
+          const models = resolveModels(ctx)
+          if (models) registerWith(ctx, models, resolveSessions(ctx))
+        }
       },
     }
   },
 })
 `
 
-const bundle = banner + logicSrc + '\n' + localesSrc + '\nconst NS = "dsh-model-picker"\nconst MODEL_PICKER_CSS = ' + JSON.stringify(cssPieces.join('\n')) + '\n\n' + runtimeSrc + '\n' + footer
-fs.writeFileSync(path.join(root, 'client.js'), bundle, 'utf8')
-console.log(`Built client.js (${bundle.length} bytes)`)
-
-// Emit standalone locale JSONs for DSH plugin detail page metadata.
-fs.mkdirSync(path.join(root, 'locale'), { recursive: true })
-const meta = {
-  zh: { title: '模型选择器', description: '替代原生模型选择器的纯净面板：单一「模型 · 档位」胶囊（左侧选模型、右侧切推理）、渠道栏、收藏与最近使用、渠道隐藏，带平滑展开/收起动效，零广告零遥测。' },
-  en: { title: 'Model Picker', description: 'A clean, ad-free Spotlight model picker for DeepSeek Harness: one compact Model · Effort capsule (click left for models, right for effort), provider rail, favorites, recents and provider hiding, with smooth open and close motion.' },
+/**
+ * Generate all committed build artifacts in memory. With `write: true` (the
+ * default CLI behaviour) files are replaced atomically enough for local/CI
+ * builds; `scripts/check-build.mjs` calls this with `write: false` to verify
+ * that committed `client.js` and locale files match the sources byte-for-byte.
+ */
+export function buildArtifacts({ write = true } = {}) {
+  const bundle = banner + logicSrc + '\n' + localesSrc + '\nconst NS = "dsh-model-picker"\nconst MODEL_PICKER_CSS = ' + JSON.stringify(cssPieces.join('\n')) + '\n\n' + runtimeSrc + '\n' + footer
+  const meta = {
+    zh: { title: '模型选择器', description: '替代原生模型选择器的纯净面板：单一「模型 · 档位」胶囊（左侧选模型、右侧切推理）、渠道栏、收藏与最近使用、渠道隐藏，带平滑展开/收起动效，零广告零遥测。' },
+    en: { title: 'Model Picker', description: 'A clean, ad-free Spotlight model picker for DeepSeek Harness: one compact Model · Effort capsule (click left for models, right for effort), provider rail, favorites, recents and provider hiding, with smooth open and close motion.' },
+  }
+  const outputs = {
+    'client.js': bundle,
+    'locale/zh.json': JSON.stringify({ meta: meta.zh }, null, 2) + '\n',
+    'locale/en.json': JSON.stringify({ meta: meta.en }, null, 2) + '\n',
+  }
+  if (write) {
+    fs.mkdirSync(path.join(root, 'locale'), { recursive: true })
+    for (const [rel, content] of Object.entries(outputs)) {
+      fs.writeFileSync(path.join(root, rel), content, 'utf8')
+    }
+  }
+  return outputs
 }
-for (const lang of ['zh', 'en']) {
-  fs.writeFileSync(
-    path.join(root, 'locale', `${lang}.json`),
-    JSON.stringify({ meta: meta[lang] }, null, 2) + '\n',
-    'utf8',
-  )
+
+const isCli = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (isCli) {
+  const outputs = buildArtifacts({ write: true })
+  console.log(`Built client.js (${outputs['client.js'].length} bytes)`)
 }

@@ -240,13 +240,14 @@ export function computeVisible(input) {
   for (const item of pool) {
     const { group, model, key } = item
     const isCurrent = current != null && current.provider === group.id && current.model === model.id
-    const fav = safePrefs.favorites.includes(key)
+    const favIdx = safePrefs.favorites.indexOf(key)
+    const fav = favIdx >= 0
     const recIdx = safePrefs.recents.findIndex(r => r.key === key)
 
     if (!hasQuery) {
       let rank = 0
       if (isCurrent) rank = -1000
-      else if (fav) rank = -500
+      else if (fav) rank = -500 + favIdx
       else if (recIdx >= 0) rank = -100 + recIdx
       scored.push({ group, model, key, rank, order: item.order, recentEffort: item.recentEffort })
       continue
@@ -266,7 +267,7 @@ export function computeVisible(input) {
     if (gNL.includes(tokens[0]) || gIL.includes(tokens[0])) s += 15
     if (recIdx >= 0) s += Math.max(0, 60 - recIdx * 6)
     if (isCurrent) s += 50
-    if (fav) s += 20
+    if (fav) s += 20 + Math.max(0, 9 - Math.min(favIdx, 9))
     scored.push({ group, model, key, rank: -s, order: item.order, recentEffort: item.recentEffort })
   }
 

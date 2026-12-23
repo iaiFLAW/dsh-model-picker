@@ -1,0 +1,5 @@
+# Keep generated artifacts and source snapshots byte-identical on Windows and Unix.
+* text=auto eol=lf
+*.png binary
+*.tgz binary
+*.zip binary

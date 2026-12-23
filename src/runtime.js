@@ -9,6 +9,17 @@ const EFFORT_EXIT_MS = 140
 /** Raised effort rail sits this close above the unified capsule. */
 const EFFORT_POP_GAP = 4
 
+/** Stable empty snapshot for safe degradation when directory state is unavailable. */
+const EMPTY_DIRECTORY_SNAPSHOT = Object.freeze({
+  status: 'error',
+  current: null,
+  routable: false,
+  groups: [],
+  failures: [],
+  pending: null,
+  error: null,
+})
+
 const ICON_PATHS = {
   star: 'm12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z',
 }
@@ -87,15 +98,66 @@ function iconSparkleOutline() {
     h('path', { key: 'p', d: 'M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9L12 3z' }))
 }
 
-/** Cross-instance preference sync within one browser tab. */
+/** Cross-instance preference sync within one browser tab, plus storage events across tabs. */
 const prefListeners = new Set()
+let sharedPrefsCache = null
+
 function readSharedPrefs() {
-  try { return loadPrefs(window.localStorage) } catch { return defaultPrefs() }
+  if (sharedPrefsCache !== null) return sharedPrefsCache
+  try {
+    sharedPrefsCache = loadPrefs(window.localStorage)
+  } catch {
+    sharedPrefsCache = defaultPrefs()
+  }
+  return sharedPrefsCache
 }
-function commitSharedPrefs(next) {
+
+function notifyPrefs(next) {
+  sharedPrefsCache = next
+  for (const fn of prefListeners) {
+    try { fn(next) } catch { /* one bad listener must not block other sessions */ }
+  }
+}
+
+/**
+ * Apply an update to the freshest shared preferences, never a stale render snapshot.
+ * `update` may be a complete next value or a functional updater.
+ */
+function commitSharedPrefs(update) {
+  const current = readSharedPrefs()
+  const next = typeof update === 'function' ? update(current) : update
   const clean = sanitizePrefs(next)
+  sharedPrefsCache = clean
   try { savePrefs(window.localStorage, clean) } catch { /* ignore */ }
-  for (const fn of prefListeners) fn(clean)
+  for (const fn of prefListeners) {
+    try { fn(clean) } catch { /* one bad listener must not block other sessions */ }
+  }
+  return clean
+}
+
+function adoptStoragePrefs(rawValue) {
+  let next = defaultPrefs()
+  if (rawValue != null) {
+    try { next = sanitizePrefs(JSON.parse(rawValue)) } catch { next = defaultPrefs() }
+  }
+  let previous = null
+  try { previous = JSON.stringify(readSharedPrefs()) } catch { previous = null }
+  let serialized = null
+  try { serialized = JSON.stringify(next) } catch { serialized = null }
+  if (previous !== null && serialized !== null && previous === serialized) return
+  notifyPrefs(next)
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  try {
+    window.addEventListener('storage', (event) => {
+      if (!event || event.key !== STORAGE_KEY) return
+      try {
+        if (event.storageArea && event.storageArea !== window.localStorage) return
+      } catch { /* ignore storageArea access issues */ }
+      adoptStoragePrefs(event.newValue)
+    })
+  } catch { /* storage events are optional */ }
 }
 
 function extractErrorMessage(res, fallback) {
@@ -133,8 +195,22 @@ function ModelPicker(props) {
   }, [t])
 
   const state = React.useSyncExternalStore(
-    fn => directory.subscribe(fn),
-    () => directory.getSnapshot(),
+    fn => {
+      try {
+        const unsubscribe = directory.subscribe(fn)
+        return typeof unsubscribe === 'function' ? unsubscribe : () => {}
+      } catch {
+        return () => {}
+      }
+    },
+    () => {
+      try {
+        const snapshot = directory.getSnapshot()
+        return snapshot && typeof snapshot === 'object' ? snapshot : EMPTY_DIRECTORY_SNAPSHOT
+      } catch {
+        return EMPTY_DIRECTORY_SNAPSHOT
+      }
+    },
   )
   const Portal = typeof useDocumentPortal === 'function' ? useDocumentPortal() : null
   const groups = Array.isArray(state.groups) ? state.groups : []
@@ -175,6 +251,7 @@ function ModelPicker(props) {
   const effortPulseTimerRef = React.useRef(null)
   const modalCloseTimerRef = React.useRef(null)
   const effortCloseTimerRef = React.useRef(null)
+  const selectionLockRef = React.useRef(false)
 
   const isPending = busy || localBusy || effortBusy
   const modelSwitching = localBusy || (busy && !effortBusy)
@@ -292,24 +369,24 @@ function ModelPicker(props) {
   }, [effortOpen, effortClosing, closeEffortPopup])
 
   const applyPrefs = React.useCallback((next) => {
-    commitSharedPrefs(next)
+    return commitSharedPrefs(next)
   }, [])
 
   const isHiddenProvider = React.useCallback(id => prefs.hiddenProviders.includes(id), [prefs.hiddenProviders])
 
   const doHideProvider = React.useCallback((pid) => {
-    applyPrefs(hideProvider(prefs, pid))
+    applyPrefs(current => hideProvider(current, pid))
     if (scope === `prov:${pid}`) setScope('all')
     setHiddenPopOpen(false)
-  }, [applyPrefs, prefs, scope])
+  }, [applyPrefs, scope])
 
   const doRestoreProvider = React.useCallback((pid) => {
-    applyPrefs(restoreProvider(prefs, pid))
-  }, [applyPrefs, prefs])
+    applyPrefs(current => restoreProvider(current, pid))
+  }, [applyPrefs])
 
   const doToggleFav = React.useCallback((key) => {
-    applyPrefs(toggleFavorite(prefs, key))
-  }, [applyPrefs, prefs])
+    applyPrefs(current => toggleFavorite(current, key))
+  }, [applyPrefs])
 
   const index = React.useMemo(() => buildIndex(groups), [groups])
   const visible = React.useMemo(() => computeVisible({
@@ -339,7 +416,7 @@ function ModelPicker(props) {
   const currentGroupName = currentEntry?.group.name || current?.provider || ''
   const currentModelName = currentEntry
     ? (currentEntry.model.name || currentEntry.model.id)
-    : (current?.model || tr('picker.allModels'))
+    : (current?.model || (available === false ? tr('picker.unavailable') : tr('picker.allModels')))
 
   const currentModel = currentEntry?.model || null
   const curOffered = React.useMemo(
@@ -449,22 +526,26 @@ function ModelPicker(props) {
 
   // Switch model only: triggered from the model-picker modal rows.
   const attemptModelSelect = React.useCallback((provider, modelId) => {
-    if (locked || isPending || available === false || typeof select !== 'function') return
+    if (locked || isPending || selectionLockRef.current || available === false || typeof select !== 'function') return
     const key = modelKey(provider, modelId)
     const entry = index.modelMap.get(key)
     const model = entry?.model
-    const eff = defaultEffortFor(model, key, prefs, entry?.recentEffort)
+    // Resolve the target effort from the freshest shared prefs at click time; the
+    // success callback still applies recordRecent to the latest prefs on resolution.
+    const eff = defaultEffortFor(model, key, readSharedPrefs(), entry?.recentEffort)
 
     const selection = { provider, model: modelId }
     if (eff) selection.reasoningEffort = eff
 
     attemptRef.current = { provider, model: modelId }
+    selectionLockRef.current = true
     setLocalBusy(true)
     setErrorMsg(null)
 
     Promise.resolve()
       .then(() => select(selection))
       .then((res) => {
+        selectionLockRef.current = false
         setLocalBusy(false)
         // directory.select resolves with { ok: false, error } on failure.
         const snapshot = directory.getSnapshot?.() || {}
@@ -478,22 +559,23 @@ function ModelPicker(props) {
           setShakeSeq(s => s + 1)
           return
         }
-        applyPrefs(recordRecent(prefs, key, eff))
+        applyPrefs(current => recordRecent(current, key, eff))
         closeModal()
       })
       .catch((err) => {
+        selectionLockRef.current = false
         setLocalBusy(false)
         const raw = err && err.message ? String(err.message) : String(err || 'select failed')
         const friendly = /writer-held|occupied/i.test(raw) ? tr('picker.errorOccupied') : raw
         setErrorMsg(tr('picker.errorPrefix', { msg: friendly }))
         setShakeSeq(s => s + 1)
       })
-  }, [locked, isPending, available, select, index, prefs, applyPrefs, closeModal, directory, tr])
+  }, [locked, isPending, available, select, index, applyPrefs, closeModal, directory, tr])
 
   // Switch reasoning effort inline via the right half of the unified capsule.
   const switchEffort = React.useCallback((effortId) => {
     if (!current || !currentEntry || locked || available === false || typeof select !== 'function') return
-    if (isPending || effortClosing) return
+    if (isPending || effortClosing || selectionLockRef.current) return
     if (!curOffered.some(e => e.id === effortId)) return
     if (effortId === curDefaultEffId) {
       closeEffortPopup(true)
@@ -501,6 +583,7 @@ function ModelPicker(props) {
     }
     const key = modelKey(current.provider, current.model)
     const selection = { provider: current.provider, model: current.model, reasoningEffort: effortId }
+    selectionLockRef.current = true
     setEffortBusy(true)
     setPendingEffort(effortId)
     setEffortError(null)
@@ -508,6 +591,7 @@ function ModelPicker(props) {
     Promise.resolve()
       .then(() => select(selection))
       .then((res) => {
+        selectionLockRef.current = false
         setEffortBusy(false)
         const snapshot = directory.getSnapshot?.() || {}
         const ok = res ? res.ok !== false : snapshot.status !== 'error'
@@ -520,19 +604,20 @@ function ModelPicker(props) {
           setEffortError(tr('picker.errorPrefix', { msg: friendly }))
           return
         }
-        applyPrefs(recordRecent(prefs, key, effortId))
+        applyPrefs(latest => recordRecent(latest, key, effortId))
         setPendingEffort(null)
         closeEffortPopup(true)
         pulseEffortCapsule()
       })
       .catch((err) => {
+        selectionLockRef.current = false
         setEffortBusy(false)
         setPendingEffort(null)
         const raw = err && err.message ? String(err.message) : String(err || 'select failed')
         const friendly = /writer-held|occupied/i.test(raw) ? tr('picker.errorOccupied') : raw
         setEffortError(tr('picker.errorPrefix', { msg: friendly }))
       })
-  }, [current, currentEntry, locked, available, select, isPending, curOffered, curDefaultEffId, effortClosing, closeEffortPopup, prefs, applyPrefs, directory, tr, pulseEffortCapsule])
+  }, [current, currentEntry, locked, available, select, isPending, curOffered, curDefaultEffId, effortClosing, closeEffortPopup, applyPrefs, directory, tr, pulseEffortCapsule])
 
   // Scroll highlighted row into view when requested by keyboard navigation.
   React.useEffect(() => {
@@ -777,7 +862,7 @@ function ModelPicker(props) {
           h('button', {
             type: 'button',
             className: 'mp-link-btn',
-            onClick: () => applyPrefs({ ...prefs, hiddenProviders: [] }),
+            onClick: () => applyPrefs(current => ({ ...current, hiddenProviders: [] })),
           }, tr('picker.restoreAll')),
         ),
         counts.hiddenGroups.map(g => h('button', {

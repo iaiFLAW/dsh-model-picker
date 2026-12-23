@@ -1,6 +1,6 @@
 # dsh-model-picker 需求规格书（v1.2 紧凑胶囊与动效定稿）
 
-> 状态：已完成开发与实机验证；v1.1 将推理档位移出模型弹窗，v1.2 进一步把「模型胶囊 + 推理胶囊」合并为单一「模型 · 档位 ⌄」胶囊（左区选模型、右区切档位），为模型弹窗补齐与推理轨道一致的平滑展开/收起动效。本文件顶部及第 8、9 节优先于旧版交互描述。
+> 状态：已完成开发、实机验证与 v0.1.1 开源发布质量加固；v1.1 将推理档位移出模型弹窗，v1.2 进一步把「模型胶囊 + 推理胶囊」合并为单一「模型 · 档位 ⌄」胶囊（左区选模型、右区切档位），为模型弹窗补齐与推理轨道一致的平滑展开/收起动效；v0.1.1 加固并发偏好合并、隐私门禁、依赖缺失降级、CI 与打包检查（第 10 节）。本文件顶部及第 8、9、10 节优先于旧版交互描述。
 > 包名：`dsh-model-picker` ｜ 许可：MIT ｜ 目标运行环境：DSH `0.3.x`（Web / Desktop 客户端）
 
 ## 1. 背景与问题定义
@@ -112,7 +112,7 @@
 
 ## 6. 开源与隐私安全规范（GitHub 就绪）
 
-1. 仓库代码、测试、文档、注释、示例截图**零个人路径**（不出现 `C:\Users\...`、本机盘符绝对路径、私网 IP 如 `192.168.*`/`127.0.0.1:自定义端口`）、**零 Token/Key/Cookie/QQ 号**、**零个人社交账号链接**。
+1. 仓库代码、测试、文档、注释、示例截图**零个人真实路径**（不出现真实 Windows 用户目录、本机盘符绝对路径、私网地址或带端口 loopback 等真实值）、**零 Token/Key/Cookie/QQ 号**、**零个人社交账号链接**。隐私门禁的具体检测类别见 `scripts/check-privacy.mjs` 与第 10 节。
 2. README 安装路径统一写 `<你的插件目录>` / `link:../dsh-model-picker` 通用相对写法；截图与原型全部使用虚构/公开通用模型与供应商名（如 `OpenAI`、`Anthropic`、`DeepSeek`、`OpenRouter`、`Local Lab` 等 12 个渠道与公开模型名）。
 3. 附带 `scripts/check-privacy.mjs`（或单测内断言）在提交前扫描隐私正则与敏感词，以及 Node 内置 `node:test` 单元测试覆盖过滤/排序/搜索/偏好逻辑。
 4. 安装文档明确提示：**同时只启用一个 `conversation.input.model` 替换插件**（使用本插件请在 profile 中移除或停用 `dsh-model-master`）。
@@ -122,7 +122,7 @@
 1. **阶段 1（已完成）**：需求定稿（本文档）。
 2. **阶段 2（已完成）**：交付 `docs/prototype.html`（初版方向 A 视觉原型，历史留档；最终交互以第 8 节 v1.1 为准），用户确认布局与交互细节。
 3. **阶段 3（已完成）**：实现插件包 → 在本机 profile 中停用 `dsh-model-master`、以 `link:` 挂载 `dsh-model-picker` → 实测验证并截图；v1.1 已按反馈完成独立推理胶囊改造并重新实测。
-4. **阶段 4（已完成本地准备）**：`README.md`（中英）+ `LICENSE` (MIT) + 隐私扫描 + 干净 git 提交；推送到 GitHub 由用户决定并提供账号/授权。
+4. **阶段 4（已完成）**：`README.md`（中英）+ `LICENSE` (MIT) + 隐私扫描 + 干净 git 提交；已推送到 GitHub 公开仓库 `iaiFLAW/dsh-model-picker`，发布 `v0.1.0` 与 `v0.1.1` 的 tag / Release。
 
 ## 8. v1.1 交互优化修订记录（2026-12-23）
 
@@ -152,3 +152,14 @@
    - 收起 `mpModalOut` 160ms（`cubic-bezier(.4,0,.6,1)`）：下移 7px、缩放至 `.97` 淡出；关闭后仍保留 170ms 执行退出动效再卸载，并把焦点归还左区按钮；
    - 错误时仍可在内层 `.mp-modal--shake` 上抖动，不与外层进出场动画冲突；`prefers-reduced-motion: reduce` 时动画时长降到 `.01ms`。
 4. **盒模型与紧凑尺寸**：为插件所有子树显式设置 `box-sizing: border-box`，确保统一胶囊总高精确为 30px（内部分区 26px），不因宿主缺少全局 box-sizing 规则而膨胀到 36px。
+
+## 10. v0.1.1 开源发布质量审查与加固（2026-12-23）
+
+v0.1.0 发布后的非破坏性质量加固，UI、交互、架构与功能保持不变：
+
+1. **异步偏好竞态修复**：`attemptModelSelect` / `switchEffort` 的成功回调改用函数式更新 `recordRecent(current => ...)` 合并最新共享偏好，不再覆盖其他会话在切换进行期间新增/修改的收藏、隐藏渠道等；新增共享偏好缓存与跨标签页 `storage` 事件同步。同一实例的模型/档位选择增加同步在途锁，重复点击不会并发发起多次 `select`；`{ ok:false }`、Promise rejection、同步抛错都释放忙碌状态并允许重试。
+2. **排序核查**：`toggleFavorite` 新收藏置前；`computeVisible` 在「全部模型」「收藏」及搜索同分时按收藏顺序排序，「最近使用」按最新在前且去重封顶；补充纯函数与 UI 回归测试。
+3. **隐私门禁加固**：`scripts/check-privacy.mjs` 覆盖全部 Git 跟踪/未忽略文本（含文档、原型、预览页、CI）、完整 Git 历史（blob + commit/tag 消息，浅克隆失败）以及 PNG/JPEG 元数据；新增 RFC1918 私网、link-local、CGNAT、IPv6 私有段、私有主机名、常见 Token/API Key、URL 凭据、secret 赋值、个人社交链接/联系方式检测（loopback 作为非敏感示例地址不拦截）；**失败输出只含路径/行号/规则/长度，不含匹配内容**；新测试在运行时拼接假密钥并验证日志脱敏。
+4. **DSH 0.3.0-rc.4 接口核查与安全降级**：确认 `conversation.input.model` 槽位、`ModelDirectoryResolver`/`ModelDirectory`、`sessions.subagentAddress` 与 `useDocumentPortal` 的当前契约；官方 `modelDirectories` 缺失时不注册槽位不抛错；`directoryFor`/store/`load`/`select` 畸形或抛错时返回禁用的无副作用占位；`package.json` 增加 `engines.dsh`；README 明确官方模型选择插件必须保持启用并给出安装/卸载步骤。
+5. **CI / 打包**：新增 `.github/workflows/ci.yml`（Ubuntu + Windows × Node 22 + Node 24，fetch-depth: 0）运行构建产物一致性、语法、`npm pack --dry-run` 清单/许可证与 `npm test`；新增 `check:build`、`check:syntax`、`check:pack` scripts；`files` 含源码/脚本/测试/文档/截图，LICENSE 核验完整 MIT 文本。
+6. **响应式**：预览页在 390×844、360×640、320×568 视口实测胶囊、轨道与弹窗均在视口内；真实手机触摸未验证（如实保留为限制）。

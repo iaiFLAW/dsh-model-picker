@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>dsh-model-picker — 界面预览（虚构示例数据）</title>
-<!-- Standalone UI preview generated from the shipped v0.1.0 plugin CSS. All providers, models, workspaces and account labels are fictional sample data. -->
+<!-- Standalone UI preview rendered from the shipped v0.1.x plugin CSS. All providers, models, workspaces and account labels are fictional sample data. -->
 <style>
 :root {
     --dsw-static-neutral-bluish-00: #ffffff;
@@ -170,6 +170,30 @@ button { font: inherit; color: inherit; }
 .pv-send { width: 32px; height: 32px; border-radius: 50%; border: none; display: grid; place-items: center; flex: none; background: var(--dsw-alias-button-info-fill); color: #fff; }
 body[data-ds-dark-theme] .pv-send { color: var(--dsw-alias-bg-base); }
 .pv-footnote { padding: 9px 20px 14px; text-align: center; font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-caption); background: var(--dsw-alias-bg-base); }
+@media (max-width: 860px) {
+  .pv-sidebar { display: none; }
+  .pv-header { height: 50px; padding: 0 16px; }
+  .pv-note { font-size: 10px; gap: 5px; }
+  .pv-hero { padding: 34px 16px 0; }
+  .pv-hero-mark { font-size: 25px; gap: 9px; }
+  .pv-hero-mark-icon { width: 30px; height: 30px; border-radius: 9px; }
+  .pv-hero-sub { margin-top: 10px; font-size: 11.5px; padding: 0 8px; }
+  .pv-cards { margin-top: 26px; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pv-card { min-height: 94px; padding: 12px 12px 11px; gap: 12px; border-radius: 13px; }
+  .pv-card-icon { width: 26px; height: 26px; border-radius: 8px; }
+  .pv-card-text { font-size: 12px; }
+  .pv-composer-wrap { padding: 16px 12px 0; }
+  .pv-composer { padding: 14px 12px 10px; gap: 12px; border-radius: 20px; }
+  .pv-input { font-size: 13px; }
+  .pv-left .pv-ctl { display: none; }
+  .pv-plus { margin-right: 0; }
+  .pv-footnote { padding: 8px 12px 11px; font-size: 10px; }
+}
+@media (max-width: 520px) {
+  .pv-hero { padding-top: 26px; }
+  .pv-cards { display: none; }
+  .pv-hero-sub { max-width: 300px; line-height: 1.55; }
+}
 </style>
 <style>
 .mp-overlay { position: fixed; inset: 0; z-index: 1200; background: var(--dsw-alias-bg-mask-1); backdrop-filter: blur(2px); display: flex; align-items: flex-start; justify-content: center; padding-top: max(36px, 13vh); }

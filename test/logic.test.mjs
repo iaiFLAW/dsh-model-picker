@@ -178,3 +178,47 @@ test('buildIndex deduplicates keys', () => {
   assert.equal(idx.groupMap.size, 3)
   assert.equal(idx.modelMap.size, 5)
 })
+
+test('computeVisible: favorites and recents keep newest-first order in all and scoped views', () => {
+  let prefs = defaultPrefs()
+  // Recents: newest entry is focused first.
+  prefs = recordRecent(prefs, 'kimi::kimi-thinking', 'high')
+  prefs = recordRecent(prefs, 'deepseek-official::deepseek-reasoner', 'off')
+  // Favorites: newest first means the most recently toggled favorite ranks first.
+  prefs = toggleFavorite(prefs, 'kimi::kimi-k3')
+  prefs = toggleFavorite(prefs, 'openai::gpt-5.4')
+  const current = { provider: 'deepseek-official', model: 'deepseek-chat' }
+
+  const all = computeVisible({ groups: GROUPS, prefs, current, scope: 'all', query: '' })
+  assert.deepEqual(all.map(i => i.key), [
+    'deepseek-official::deepseek-chat', // current pinned first
+    'openai::gpt-5.4', // favorite added most recently
+    'kimi::kimi-k3', // older favorite
+    'deepseek-official::deepseek-reasoner', // most recent
+    'kimi::kimi-thinking', // older recent
+  ])
+
+  const fav = computeVisible({ groups: GROUPS, prefs, current, scope: 'fav', query: '' })
+  assert.deepEqual(fav.map(i => i.key), ['openai::gpt-5.4', 'kimi::kimi-k3'])
+  const recent = computeVisible({ groups: GROUPS, prefs, current, scope: 'recent', query: '' })
+  assert.deepEqual(recent.map(i => i.key), ['deepseek-official::deepseek-reasoner', 'kimi::kimi-thinking'])
+
+  // Re-starring Kimi after removing it moves it to the front of Favorites.
+  prefs = toggleFavorite(prefs, 'kimi::kimi-k3')
+  assert.deepEqual(prefs.favorites, ['openai::gpt-5.4'])
+  prefs = toggleFavorite(prefs, 'kimi::kimi-k3')
+  assert.deepEqual(prefs.favorites, ['kimi::kimi-k3', 'openai::gpt-5.4'])
+  const reordered = computeVisible({ groups: GROUPS, prefs, current, scope: 'fav', query: '' })
+  assert.deepEqual(reordered.map(i => i.key), ['kimi::kimi-k3', 'openai::gpt-5.4'])
+
+  // Search results honor favorite recency as a tie-breaker without losing current/recency boosts.
+  const search = computeVisible({ groups: GROUPS, prefs, current, scope: 'all', query: 'gpt' })
+  assert.deepEqual(search.map(i => i.key), ['openai::gpt-5.4'])
+
+  // With recents empty, search ties between two favorites respect favorite recency.
+  let searchPrefs = defaultPrefs()
+  searchPrefs = toggleFavorite(searchPrefs, 'kimi::kimi-k3')
+  searchPrefs = toggleFavorite(searchPrefs, 'kimi::kimi-thinking')
+  const favoriteSearch = computeVisible({ groups: GROUPS, prefs: searchPrefs, current: null, scope: 'all', query: 'kimi' })
+  assert.deepEqual(favoriteSearch.map(i => i.key), ['kimi::kimi-thinking', 'kimi::kimi-k3'])
+})

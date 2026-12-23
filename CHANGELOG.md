@@ -1,0 +1,64 @@
+# Changelog
+
+本项目的所有重要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+## [0.1.1] - 2026-12-23
+
+v0.1.0 开源发布后的质量审查与加固版本。保持现有 UI、交互、架构与功能不变，不包含破坏性变更。
+
+### Fixed
+
+- **异步切换覆盖偏好（竞态）**：`attemptModelSelect` 与 `switchEffort` 的成功回调不再使用点击时捕获的旧 `prefs` 快照；`recordRecent` 现在以函数式更新合并到最新的共享偏好。其他会话在模型/档位切换进行期间新增的收藏、隐藏渠道等偏好不会被迟到的回调覆盖。
+- **同实例并发重复提交**：模型与档位切换增加同步的在途锁；在 React 重新渲染之前连续触发同一操作只会发起一次 `select`。无论失败为 `{ ok: false }`、Promise rejection 还是同步抛错，锁与忙碌状态都会释放，当前模型/档位保持不变，并可从头重试。
+- **收藏排序**：收藏列表及「全部模型」中的收藏组现在严格保持最新收藏在最前（此前收藏排序退化为目录自然顺序）；搜索同分时也按收藏时间顺序作为 tie-breaker。
+- **响应式预览**：`docs/preview.html` 的示例外壳支持窄屏（隐藏示例侧栏、压缩内容），保证发布预览与响应式检查在手机宽度下仍有意义（未改变插件实际 CSS 与 UI）。
+
+### Security / Privacy
+
+- 重写 `scripts/check-privacy.mjs` 隐私门禁：
+  - 通过 `git ls-files` 覆盖**全部 Git 跟踪及未忽略的文本文件**，包括 `src/`、`scripts/`、`test/`、文档、`docs/prototype.html`、`docs/preview.html`、README/CHANGELOG 与 `.github/workflows/ci.yml`；在无 `.git` 的发布包中安全回退到目录遍历。
+  - 检查**完整可达 Git 历史**：`rev-list --objects --all` + `cat-file --batch` 扫描所有历史 blob、提交消息与 tag 注释；浅克隆直接判定失败并提示 `fetch-depth: 0`。
+  - 检查**截图元数据**：PNG 的 `tEXt` / `zTXt` / `iTXt` / `eXIf` / `tIME` 等文本或 EXIF 元数据块；JPEG 的 APP1/APP2/APP13/COM 元数据块；当前 12 张发布截图不含任何元数据块。
+  - 新增检测：RFC1918 私网、link-local、CGNAT、IPv6 ULA/link-local 与私有主机名（`.local` / `.internal` / `.lan` / `.home.arpa`）；更多常见 Token / API Key（OpenAI/Anthropic、GitHub classic/fine-grained、Slack、Discord webhook、Google API/OAuth、AWS、Stripe、npm、GitLab、Hugging Face、JWT、私钥块、硬编码 Bearer、URL 内嵌凭据、通用 secret 赋值）；个人社交链接与联系方式（Bilibili、微博、X/Twitter、TikTok/抖音、Instagram、Telegram、Reddit、知乎、掘金、LinkedIn、个人邮箱、QQ 群/号、微信号）；同时允许公开项目链接、官方文档链接、占位符与 loopback。
+  - **失败输出完全脱敏**：只打印相对路径、行号、规则名、匹配长度/元数据块类型，绝不回显匹配文本、行摘录、原始密钥或 Git stderr；新增 `test/privacy-scanner.test.mjs` 使用运行时拼接的假密钥验证检测覆盖、历史/元数据扫描与日志脱敏。
+- `docs/preview.html` 加入隐私扫描目标；`test/privacy-scanner.test.mjs` 通过运行时拼接夹具，测试文件自身不包含字面量密钥。
+
+### Compatibility & Resilience
+
+- 对照 DSH Desktop `0.3.0-rc.4` 内置的 `dsh-client-ui-model-selection`、`dsh-client-ui-slots`、`dsh-client-ui-conversation` 与 `dsh-client-ui-session` 核查接口：`conversation.input.model` 单槽 owner props（`locked`、`useDocumentPortal`）、`ModelDirectoryResolver.directoryFor` / `ModelDirectory.store/load/select`、`sessions.subagentAddress` 的 `undefined` 与 `{ mode: 'continuable' }` 语义。
+- 进一步对齐官方形态：仅在 `modelDirectories` 实际可用时通过 `ctx.inject(['slots', 'modelDirectories'])` 注册输入框座位；官方模型选择插件缺失/停用时不再抛错或抢占槽位。每个会话的 `directoryFor`、store、`load`/`select` 缺失或抛错时返回禁用的无副作用占位胶囊；`sessions.subagentAddress` 缺失/抛错时禁用；`resolveText` 抛错时回退到原始字符串；`load()` 的同步异常/拒绝被安全吞并并反映到 store。
+- `package.json` 增加 `engines.dsh: >=0.3.0-rc.4 <0.4.0-0`（保留 `engines.node >= 22`），并补充 `repository` / `homepage` / `bugs` 元数据。
+- 新增并发、状态恢复与安全降级回归测试：迟到成功回调合并其他会话偏好变更、重复模型/档位点击、rejection / 同步抛错后重试、缺失/畸形服务、加载拒绝等。
+
+### Added / Tooling
+
+- 新增 `.github/workflows/ci.yml`：Ubuntu + Windows × Node 22 + Node 24 矩阵，覆盖生成的制品一致性检查（`check:build`）、语法检查（`check:syntax`）、`npm pack --dry-run` 清单与许可证检查（`check:pack`）、`npm test`（含完整历史隐私门禁）以及构建后 `git diff --exit-code`。checkout 使用 `fetch-depth: 0`。
+- 新增 `scripts/check-build.mjs`：在不写磁盘的情况下重新生成 `client.js`、`locale/*.json` 并与已提交文件逐字节比较；`scripts/build-client.mjs` 导出 `buildArtifacts({ write })`。
+- 新增 `scripts/check-syntax.mjs`：对全部 JS/MJS 源文件、脚本、测试与生成产物执行 `node --check`。
+- 新增 `scripts/check-pack.mjs`：解析 `npm pack --dry-run --json`，核验发布清单包含所有源码/测试/文档/截图/许可，拒绝任何未声明或隐藏的 CI/本地文件，核验 DSH bundle 元数据、`engines` 与 MIT 许可证关键条款完整性。
+- `package.json` 的 `files` 扩展为完整源码、脚本、测试、文档与截图，新增 `check`、`check:build`、`check:syntax`、`check:pack`、`verify` scripts；版本号由 `0.1.0` 升至 `0.1.1`。
+- 新增多会话偏好同步：同一标签页内多个会话实例通过共享监听器实时同步；不同标签页通过 `storage` 事件采纳新偏好并保证不覆写 local storage 当前状态；非法 JSON 与无关 key 被安全忽略。
+- 新增移动端 CSS 回归断言；使用 `docs/preview.html` 在 390×844、360×640、320×568 视口实测插件胶囊、推理轨道和弹窗均在视口内（弹窗左右各 8px、轨道 4px 间距、窄屏胶囊/轨道尺寸）。
+
+### Documentation
+
+- 重写中英文 README：明确**官方模型选择插件必须保持启用**、已验证的 DSH 版本与 API 契约、GitHub/Release 安装、手动 `link:` 安装、卸载/还原步骤、集合与最近排序、响应式与已知限制。
+- 新增 `CHANGELOG.md`；更新 `docs/01-requirements.md`（v0.1.1 质量加固记录）。
+- 发布截图保持 12 张（实际插件 CSS + 虚构示例数据，不含真实 DSH 会话截图）。
+
+## [0.1.0] - 2026-12-23
+
+首个公开版本。
+
+### Added
+
+- 单一「模型 · 档位」胶囊：左区选模型、右区切推理档位，统一 30px 高度、最大 `min(360px, 60vw)` 宽，共用旋转箭头。
+- 双栏 Spotlight 模型选择弹窗：全部模型 / 收藏 / 最近使用 / 渠道列表、跨渠道多关键词搜索、收藏与最近使用、按模型记忆档位、悬停隐藏渠道与恢复、`/model` 兼容保留。
+- 推理档位悬浮胶囊轨道：紧贴胶囊上方 4px，带滑块与键盘 `←/→` 操作。
+- 统一动效：模型弹窗 250ms 展开 / 160ms 收起、遮罩 200ms / 160ms；推理轨道 200ms / 140ms；支持 `prefers-reduced-motion`。
+- 中/英文自动跟随、深浅主题、响应式样式、零广告/零测速/零遥测；偏好仅存浏览器 `localStorage`。
+- 12 张实际插件 CSS + 虚构示例数据的发布截图与独立预览页 `docs/preview.html`。
+- 初始 20 项 `node:test` 测试、隐私扫描脚本与 GitHub Actions 之前的本地检查流程。
+
+[0.1.1]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.1
+[0.1.0]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.0

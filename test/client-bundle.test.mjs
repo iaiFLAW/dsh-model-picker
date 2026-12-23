@@ -25,15 +25,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const clientSource = fs.readFileSync(path.join(root, 'client.js'), 'utf8')
 
 function createReactHarness() {
-  const slots = []
-  let cursor = 0
-  let pending = []
-  let committed = []
+  const instances = new Map()
+  let active = null
 
   function useSlot(init) {
-    const i = cursor++
-    if (!(i in slots)) slots[i] = { value: typeof init === 'function' ? init() : init }
-    return slots[i]
+    const i = active.cursor++
+    if (!(i in active.slots)) active.slots[i] = { value: typeof init === 'function' ? init() : init }
+    return active.slots[i]
   }
 
   const React = {
@@ -69,7 +67,7 @@ function createReactHarness() {
       if (changed) {
         s.ran = true
         s.deps = deps
-        pending.push(() => {
+        active.pending.push(() => {
           if (typeof s.cleanup === 'function') s.cleanup()
           const c = fn()
           s.cleanup = typeof c === 'function' ? c : undefined
@@ -77,23 +75,56 @@ function createReactHarness() {
       }
     },
     useSyncExternalStore(subscribe, getSnapshot) {
-      React.useEffect(() => subscribe(() => {}), [subscribe])
+      React.useEffect(() => {
+        const unsubscribe = subscribe(() => {})
+        return typeof unsubscribe === 'function' ? unsubscribe : undefined
+      }, [subscribe])
       return getSnapshot()
     },
   }
 
+  function getInstance(key) {
+    if (!instances.has(key)) instances.set(key, { key, slots: [], pending: [] })
+    return instances.get(key)
+  }
+
+  function renderInstance(key, fn) {
+    const inst = getInstance(key)
+    active = inst
+    inst.cursor = 0
+    inst.pending = []
+    const tree = fn()
+    active = null
+    return { inst, tree }
+  }
+
+  function commit(rendered) {
+    for (const { inst } of rendered) {
+      const tasks = inst.pending
+      inst.pending = []
+      for (const task of tasks) task()
+    }
+  }
+
   return {
     React,
-    render(fn) {
-      cursor = 0
-      pending = []
-      const tree = fn()
-      const run = pending
-      pending = []
-      for (const task of run) task()
-      committed = run
-      void committed
-      return tree
+    render(fn, key = 'default') {
+      const rendered = renderInstance(key, fn)
+      commit([rendered])
+      return rendered.tree
+    },
+    renderAll(entries) {
+      const rendered = entries.map(({ key, fn }) => renderInstance(key, fn))
+      commit(rendered)
+      return rendered.map(r => r.tree)
+    },
+    unmount(key = 'default') {
+      const inst = instances.get(key)
+      if (!inst) return
+      for (const s of inst.slots) {
+        if (typeof s.cleanup === 'function') s.cleanup()
+      }
+      instances.delete(key)
     },
   }
 }
@@ -112,6 +143,14 @@ function findAll(rootNode, pred) {
 
 function textOf(node) {
   return [].concat(node?.props?.children || []).flat(Infinity).join('')
+}
+
+function textContent(node) {
+  if (node == null || node === false || node === true) return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textContent).join('')
+  if (node.props?.children) return textContent(node.props.children)
+  return ''
 }
 
 function fakeStorage() {
@@ -137,37 +176,61 @@ function setupBundle(options = {}) {
   }
   const selectCalls = []
   let failNext = false
-  const modelDirectories = {
-    directoryFor: () => ({
-      store: { subscribe: () => () => {}, getSnapshot: () => snap },
-      load: () => Promise.resolve(),
-      select: (sel) => {
-        selectCalls.push(sel)
-        if (failNext) {
-          failNext = false
-          return Promise.resolve({ ok: false, error: { code: 'writer-held', message: 'session/writer-held' } })
-        }
-        snap.current = { provider: sel.provider, model: sel.model, reasoningEffort: sel.reasoningEffort }
-        return Promise.resolve({ ok: true })
-      },
-    }),
+  let selectImpl = (sel) => {
+    if (failNext) {
+      failNext = false
+      return Promise.resolve({ ok: false, error: { code: 'writer-held', message: 'session/writer-held' } })
+    }
+    snap.current = { provider: sel.provider, model: sel.model, reasoningEffort: sel.reasoningEffort }
+    return Promise.resolve({ ok: true })
+  }
+  const directorySelect = (sel) => {
+    selectCalls.push(sel)
+    return selectImpl(sel)
+  }
+  const defaultDirectory = {
+    store: { subscribe: () => () => {}, getSnapshot: () => snap },
+    load: () => Promise.resolve(snap),
+    select: (sel) => directorySelect(sel),
+  }
+  const customDirectory = options.directory
+  let directoryFactory = options.directoryFor
+  if (!directoryFactory) directoryFactory = () => customDirectory || defaultDirectory
+  const defaultModelDirectories = { directoryFor: directoryFactory }
+  const modelDirectories = options.modelDirectories !== undefined ? options.modelDirectories : defaultModelDirectories
+
+  let sessions = options.sessions
+  if (sessions === undefined) {
+    sessions = { subagentAddress: options.subagentAddress || (() => options.address ?? undefined) }
   }
 
   let component = null
   let slotOptions = null
+  let registerCount = 0
   const dicts = []
   const storage = fakeStorage()
+  const windowListeners = new Map()
+  const windowObject = {
+    __ModuleLoader__: { load: mod => { sandbox.__mod = mod } },
+    localStorage: storage,
+    innerWidth: options.innerWidth ?? 1440,
+    addEventListener(type, fn) {
+      if (!windowListeners.has(type)) windowListeners.set(type, [])
+      windowListeners.get(type).push(fn)
+    },
+    removeEventListener(type, fn) {
+      const list = windowListeners.get(type)
+      if (list) windowListeners.set(type, list.filter(f => f !== fn))
+    },
+  }
+  const dispatchWindow = (type, event) => {
+    for (const fn of [...(windowListeners.get(type) || [])]) fn(event)
+  }
   let timerSeq = 0
   const timers = new Map()
   const sandbox = {
     React,
-    window: {
-      __ModuleLoader__: { load: mod => { sandbox.__mod = mod } },
-      localStorage: storage,
-      innerWidth: 1440,
-      addEventListener() {},
-      removeEventListener() {},
-    },
+    window: windowObject,
     document: {
       body: { style: {}, appendChild() {}, contains: () => true },
       createElement: () => ({ style: {}, setAttribute() {} }),
@@ -183,25 +246,40 @@ function setupBundle(options = {}) {
   vm.runInNewContext(clientSource, sandbox, { filename: 'client.js' })
   assert.equal(sandbox.__mod.id, 'dsh-model-picker')
 
+  const locale = {
+    register: (ns, d) => { dicts.push({ ns, d }); return () => {} },
+    resolveText: options.localeResolveText || (v => String(v || '')),
+  }
+  const slots = {
+    inject: (name, fn) => { assert.equal(name, 'conversation.input.model'); fn() },
+    register: (opts, c) => { registerCount++; slotOptions = opts; component = c },
+  }
+  const provided = { slots, locale, modelDirectories, sessions }
+  const injectCalls = []
   const ctx = {
     effect: fn => fn(),
-    locale: {
-      register: (ns, d) => { dicts.push({ ns, d }); return () => {} },
-      resolveText: v => String(v || ''),
-    },
-    get: name => (name === 'modelDirectories' ? modelDirectories : undefined),
-    sessions: { subagentAddress: () => options.address ?? undefined },
-    slots: {
-      inject: (name, fn) => { assert.equal(name, 'conversation.input.model'); fn() },
-      register: (opts, c) => { slotOptions = opts; component = c },
-    },
+    locale,
+    slots: provided.slots,
+    sessions: provided.sessions,
+    modelDirectories: provided.modelDirectories,
+    get: name => (Object.prototype.hasOwnProperty.call(provided, name) ? provided[name] : undefined),
   }
-  sandbox.__mod.factory(() => React).apply(ctx)
+  const installInject = options.inject !== false
+  if (installInject) {
+    ctx.inject = (deps, cb) => {
+      injectCalls.push([...deps])
+      if (deps.every(dep => provided[dep] !== null && provided[dep] !== undefined)) return cb(ctx)
+      return undefined
+    }
+  }
+  const plugin = sandbox.__mod.factory(() => React)
+  plugin.apply(ctx)
 
-  const injected = slotOptions.inject('session-1')
-  const zh = dicts[0].d.zh
+  const zh = dicts[0]?.d.zh || {}
   const t = key => zh[key] || key
-  const props = { ...injected, t, useDocumentPortal: null, locked: Boolean(options.locked) }
+  let injected = null
+  if (slotOptions) injected = slotOptions.inject('session-1')
+  const props = injected ? { ...injected, t, useDocumentPortal: null, locked: Boolean(options.locked) } : null
 
   const flushTimers = () => {
     let ran = 0
@@ -219,9 +297,21 @@ function setupBundle(options = {}) {
   }
 
   return {
-    harness, React, component, slotOptions, injected, props, snap, selectCalls, storage, sandbox, timers,
-    render: () => harness.render(() => component(props)),
+    harness, React, plugin, component, slotOptions, injected, injectedFor: id => slotOptions?.inject(id), props, snap, selectCalls, storage, sandbox, timers,
+    registerCount, injectCalls, provided, windowListeners, dispatchWindow,
+    render: () => (slotOptions ? harness.render(() => component(props)) : null),
+    renderInstances: entries => (slotOptions
+      ? harness.renderAll(entries.map(e => ({
+          key: e.key,
+          fn: () => component({ ...props, ...(e.props || {}) }),
+        })))
+      : []),
+    unmount: (key = 'default') => harness.unmount(key),
     setFailNext: () => { failNext = true },
+    setSelectImpl: fn => { selectImpl = typeof fn === 'function' ? fn : (sel) => {
+      snap.current = { provider: sel.provider, model: sel.model, reasoningEffort: sel.reasoningEffort }
+      return Promise.resolve({ ok: true })
+    } },
     flushTimers,
   }
 }
@@ -234,6 +324,32 @@ const isEffortPopover = n => n.props?.['data-model-picker-effort-pop'] !== undef
 const isModelTrigger = n => n.props?.['data-model-picker-trigger'] !== undefined
 const isCombo = n => n.props?.['data-model-picker-combo'] !== undefined
 const effortCapsuleText = tree => textOf(findAll(tree, n => n.props?.className === 'mp-combo-effort-label')[0])
+const STORAGE_KEY = 'dsh-model-picker:prefs:v1'
+const tick = () => new Promise(resolve => setImmediate(resolve))
+
+function storedPrefs(env) {
+  const raw = env.storage.getItem(STORAGE_KEY)
+  return raw ? JSON.parse(raw) : { favorites: [], recents: [], hiddenProviders: [], lastEffortByModel: {} }
+}
+
+function openModelModal(env, key = 'default') {
+  const tree = key === 'default' ? env.render() : env.renderInstances([{ key }])[0]
+  findAll(tree, isModelTrigger)[0].props.onClick()
+  return key === 'default' ? env.render() : env.renderInstances([{ key }])[0]
+}
+
+function toggleFavoriteFromModal(env, tree) {
+  const overlay = findAll(tree, isOverlay)[0]
+  overlay.props.onKeyDown({ key: 'd', ctrlKey: true, preventDefault() {}, stopPropagation() {} })
+}
+
+function hideProviderFromModal(tree, labelPart) {
+  const button = findAll(tree, n =>
+    n.props?.className === 'mp-prov-hide'
+    && String(n.props?.['aria-label'] || '').includes(labelPart))[0]
+  assert.ok(button, `hide button for ${labelPart} exists`)
+  button.props.onClick({ stopPropagation() {} })
+}
 
 test('client.js registers priority -1 in conversation.input.model with NS locale and no children', () => {
   const env = setupBundle()
@@ -241,7 +357,16 @@ test('client.js registers priority -1 in conversation.input.model with NS locale
   assert.equal(env.slotOptions.priority, -1)
   assert.equal(env.slotOptions.locale, 'dsh-model-picker')
   assert.equal(env.slotOptions.children, undefined)
+  assert.deepEqual([...env.plugin.inject], ['slots', 'locale', 'sessions'])
   assert.equal(env.injected.available, true)
+  assert.equal(typeof env.slotOptions.inject, 'function')
+  assert.equal(env.slotOptions.inject.length, 1, 'session-scoped inject(sessionId)')
+  assert.deepEqual(Object.keys(env.injected).sort(), ['available', 'directory', 'load', 'resolveText', 'select'])
+  assert.equal(typeof env.injected.directory.subscribe, 'function')
+  assert.equal(typeof env.injected.directory.getSnapshot, 'function')
+  assert.equal(typeof env.injected.load, 'function')
+  assert.equal(typeof env.injected.resolveText, 'function')
+  assert.equal(typeof env.injected.select, 'function')
   assert.equal(env.storage.getItem('dsh-model-picker:prefs:v1'), null)
 })
 
@@ -450,6 +575,322 @@ test('models without reasoning efforts hide the effort zone and separator', () =
   assert.equal(findAll(tree, n => n.props?.className === 'mp-combo-chevron').length, 1)
 })
 
+test('concurrency: successful model switch merges prefs changed by another session while pending', async () => {
+  const env = setupBundle()
+  const pending = []
+  env.setSelectImpl(sel => new Promise((resolve, reject) => pending.push({ sel, resolve, reject })))
+  let [treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+
+  findAll(treeA, isModelTrigger)[0].props.onClick()
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  findAll(treeA, n => n.props?.['data-key'] === 'openai::gpt-5.4')[0].props.onClick()
+  await tick()
+  assert.equal(pending.length, 1)
+  assert.equal(pending[0].sel.reasoningEffort, 'high')
+  assert.equal(env.snap.current.model, 'kimi-k3', 'selection is still in flight')
+
+  // Session B changes preferences while session A's model select is unresolved.
+  findAll(treeB, isModelTrigger)[0].props.onClick()
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  toggleFavoriteFromModal(env, treeB)
+  hideProviderFromModal(treeB, 'DeepSeek')
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  let prefs = storedPrefs(env)
+  assert.deepEqual(prefs.favorites, ['kimi::kimi-k3'])
+  assert.deepEqual(prefs.hiddenProviders, ['deepseek-official'])
+
+  // A's late success callback must apply recordRecent to the latest prefs,
+  // not to the stale snapshot captured when the row was clicked.
+  const p = pending[0]
+  env.snap.current = { provider: p.sel.provider, model: p.sel.model, reasoningEffort: p.sel.reasoningEffort }
+  p.resolve({ ok: true })
+  await tick()
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  prefs = storedPrefs(env)
+  assert.deepEqual(prefs.favorites, ['kimi::kimi-k3'], 'concurrent favorite survives late model success')
+  assert.deepEqual(prefs.hiddenProviders, ['deepseek-official'], 'concurrent hidden provider survives late model success')
+  assert.deepEqual(prefs.recents[0], { key: 'openai::gpt-5.4', effort: 'high' })
+  assert.equal(prefs.lastEffortByModel['openai::gpt-5.4'], 'high')
+  env.flushTimers()
+  ;[treeA] = env.renderInstances([{ key: 'a' }])
+  assert.equal(findAll(treeA, isModelModal).length, 0)
+})
+
+test('concurrency: successful effort switch merges prefs changed by another session while pending', async () => {
+  const env = setupBundle()
+  const pending = []
+  env.setSelectImpl(sel => new Promise((resolve, reject) => pending.push({ sel, resolve, reject })))
+  let [treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+
+  findAll(treeA, isEffortTrigger)[0].props.onClick()
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  findAll(treeA, n => n.props?.['data-effort'] === 'low')[0].props.onClick()
+  await tick()
+  assert.equal(pending.length, 1)
+  assert.equal(pending[0].sel.reasoningEffort, 'low')
+  assert.equal(env.snap.current.reasoningEffort, 'high', 'effort is still in flight')
+
+  findAll(treeB, isModelTrigger)[0].props.onClick()
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  toggleFavoriteFromModal(env, treeB)
+  hideProviderFromModal(treeB, 'DeepSeek')
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  let prefs = storedPrefs(env)
+  assert.deepEqual(prefs.favorites, ['kimi::kimi-k3'])
+  assert.deepEqual(prefs.hiddenProviders, ['deepseek-official'])
+
+  const p = pending[0]
+  env.snap.current = { provider: p.sel.provider, model: p.sel.model, reasoningEffort: 'low' }
+  p.resolve({ ok: true })
+  await tick()
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  prefs = storedPrefs(env)
+  assert.deepEqual(prefs.favorites, ['kimi::kimi-k3'], 'concurrent favorite survives late effort success')
+  assert.deepEqual(prefs.hiddenProviders, ['deepseek-official'], 'concurrent hidden provider survives late effort success')
+  assert.deepEqual(prefs.recents[0], { key: 'kimi::kimi-k3', effort: 'low' })
+  assert.equal(prefs.lastEffortByModel['kimi::kimi-k3'], 'low')
+  env.flushTimers()
+  ;[treeA] = env.renderInstances([{ key: 'a' }])
+  assert.equal(effortCapsuleText(treeA), 'Low')
+  assert.equal(findAll(treeA, isEffortPopover).length, 0)
+})
+
+test('concurrency: in-flight lock ignores duplicate model attempt and recovers after rejection', async () => {
+  const env = setupBundle()
+  const pending = []
+  env.setSelectImpl(sel => new Promise((resolve, reject) => pending.push({ sel, resolve, reject })))
+  let tree = openModelModal(env)
+  const row = findAll(tree, n => n.props?.['data-key'] === 'openai::gpt-5.4')[0]
+  row.props.onClick()
+  row.props.onClick()
+  await tick()
+  assert.equal(pending.length, 1, 'duplicate row click before re-render starts only one select')
+  assert.equal(env.selectCalls.length, 1)
+
+  pending[0].reject(new Error('network down'))
+  await tick()
+  tree = env.render()
+  assert.equal(findAll(tree, isModelModal).length, 1, 'failure keeps modal open for retry')
+  assert.equal(findAll(tree, isOverlay)[0].props.className.includes('mp-overlay--closing'), false)
+  assert.equal(findAll(tree, isModelTrigger)[0].props['aria-busy'], undefined, 'busy state releases after rejection')
+  assert.match(textContent(findAll(tree, n => n.props?.role === 'alert')[0]), /network down/i)
+  assert.equal(env.snap.current.model, 'kimi-k3', 'failed switch leaves current model untouched')
+  assert.deepEqual(storedPrefs(env).recents, [], 'failed switch writes no recent entry')
+
+  findAll(tree, n => n.props?.className === 'mp-banner-retry')[0].props.onClick()
+  await tick()
+  assert.equal(pending.length, 2, 'retry starts a fresh selection')
+  const retry = pending[1]
+  env.snap.current = { provider: retry.sel.provider, model: retry.sel.model, reasoningEffort: retry.sel.reasoningEffort }
+  retry.resolve({ ok: true })
+  await tick()
+  tree = env.render()
+  assert.equal(findAll(tree, isOverlay)[0].props.className.includes('mp-overlay--closing'), true)
+  env.flushTimers()
+  tree = env.render()
+  assert.equal(findAll(tree, isModelModal).length, 0)
+  assert.equal(env.snap.current.model, 'gpt-5.4')
+  assert.equal(storedPrefs(env).recents[0].key, 'openai::gpt-5.4')
+  assert.equal(findAll(tree, n => n.props?.role === 'alert').length, 0)
+})
+
+test('concurrency: duplicate effort attempt before re-render starts only one select', async () => {
+  const env = setupBundle()
+  const pending = []
+  env.setSelectImpl(sel => new Promise((resolve, reject) => pending.push({ sel, resolve, reject })))
+  let tree = env.render()
+  findAll(tree, isEffortTrigger)[0].props.onClick()
+  tree = env.render()
+  const low = findAll(tree, n => n.props?.['data-effort'] === 'low')[0]
+  low.props.onClick()
+  low.props.onClick()
+  await tick()
+  assert.equal(pending.length, 1)
+  assert.equal(env.selectCalls.length, 1)
+  const p = pending[0]
+  env.snap.current = { provider: p.sel.provider, model: p.sel.model, reasoningEffort: 'low' }
+  p.resolve({ ok: true })
+  await tick()
+  tree = env.render()
+  assert.equal(findAll(tree, isEffortPopover)[0].props.className.includes('mp-effort-pop--closing'), true)
+  env.flushTimers()
+  tree = env.render()
+  assert.equal(effortCapsuleText(tree), 'Low')
+  assert.equal(findAll(tree, isEffortPopover).length, 0)
+  assert.deepEqual(storedPrefs(env).recents, [{ key: 'kimi::kimi-k3', effort: 'low' }])
+})
+
+test('model switch resolved failure shows recoverable state and retry succeeds', async () => {
+  const env = setupBundle()
+  env.setFailNext()
+  let tree = openModelModal(env)
+  findAll(tree, n => n.props?.['data-key'] === 'openai::gpt-5.4')[0].props.onClick()
+  await tick()
+  tree = env.render()
+  assert.equal(findAll(tree, isModelModal).length, 1)
+  assert.equal(findAll(tree, isOverlay)[0].props.className.includes('mp-overlay--closing'), false)
+  assert.equal(findAll(tree, isModelTrigger)[0].props['aria-busy'], undefined)
+  assert.equal(findAll(tree, n => n.props?.role === 'alert').length, 1)
+  assert.equal(env.snap.current.model, 'kimi-k3')
+  assert.deepEqual(storedPrefs(env).recents, [])
+
+  findAll(tree, n => n.props?.className === 'mp-banner-retry')[0].props.onClick()
+  await tick()
+  tree = env.render()
+  assert.equal(findAll(tree, isOverlay)[0].props.className.includes('mp-overlay--closing'), true)
+  env.flushTimers()
+  tree = env.render()
+  assert.equal(findAll(tree, isModelModal).length, 0)
+  assert.equal(env.snap.current.model, 'gpt-5.4')
+  assert.equal(storedPrefs(env).recents[0].key, 'openai::gpt-5.4')
+  assert.equal(findAll(tree, n => n.props?.role === 'alert').length, 0)
+})
+
+test('model switch synchronous throw is caught and the attempt can retry cleanly', async () => {
+  const env = setupBundle()
+  env.setSelectImpl(() => { throw new Error('sync select exploded') })
+  let tree = openModelModal(env)
+  findAll(tree, n => n.props?.['data-key'] === 'openai::gpt-5.4')[0].props.onClick()
+  await tick()
+  tree = env.render()
+  assert.equal(findAll(tree, isModelModal).length, 1)
+  assert.equal(findAll(tree, isOverlay)[0].props.className.includes('mp-overlay--closing'), false)
+  assert.equal(findAll(tree, isModelTrigger)[0].props['aria-busy'], undefined)
+  assert.match(textContent(findAll(tree, n => n.props?.role === 'alert')[0]), /sync select exploded/i)
+  assert.equal(env.snap.current.model, 'kimi-k3')
+
+  env.setSelectImpl()
+  findAll(tree, n => n.props?.className === 'mp-banner-retry')[0].props.onClick()
+  await tick()
+  tree = env.render()
+  assert.equal(findAll(tree, isOverlay)[0].props.className.includes('mp-overlay--closing'), true)
+  env.flushTimers()
+  tree = env.render()
+  assert.equal(findAll(tree, isModelModal).length, 0)
+  assert.equal(env.snap.current.model, 'gpt-5.4')
+})
+
+test('preferences sync between sessions in one tab and from storage events', () => {
+  const env = setupBundle()
+  let [treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  findAll(treeA, isModelTrigger)[0].props.onClick()
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  toggleFavoriteFromModal(env, treeA)
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  assert.deepEqual(storedPrefs(env).favorites, ['kimi::kimi-k3'])
+
+  findAll(treeB, isModelTrigger)[0].props.onClick()
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  const bRow = findAll(treeB, n => n.props?.['data-key'] === 'kimi::kimi-k3')[0]
+  const bStar = findAll(bRow, n => typeof n.props?.className === 'string' && n.props.className.split(' ').includes('mp-star'))[0]
+  assert.equal(bStar.props.className.includes('fav'), true, 'session B sees favorite added by session A')
+
+  bStar.props.onClick({ stopPropagation() {} })
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  assert.deepEqual(storedPrefs(env).favorites, [])
+  const aRow = findAll(treeA, n => n.props?.['data-key'] === 'kimi::kimi-k3')[0]
+  const aStar = findAll(aRow, n => typeof n.props?.className === 'string' && n.props.className.split(' ').includes('mp-star'))[0]
+  assert.equal(aStar.props.className.includes('fav'), false, 'session A sees favorite removed by session B')
+
+  const external = {
+    favorites: ['openai::gpt-5.4'],
+    recents: [{ key: 'openai::gpt-5.4', effort: 'high' }],
+    hiddenProviders: ['deepseek-official'],
+    lastEffortByModel: { 'openai::gpt-5.4': 'high' },
+  }
+  env.dispatchWindow('storage', { key: STORAGE_KEY, newValue: JSON.stringify(external), storageArea: env.storage })
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  const rowKeys = tree => findAll(tree, n => typeof n.props?.className === 'string' && n.props.className.split(' ').includes('mp-row')).map(n => n.props['data-key'])
+  assert.deepEqual(rowKeys(treeA), ['kimi::kimi-k3', 'openai::gpt-5.4'])
+  assert.deepEqual(rowKeys(treeB), ['kimi::kimi-k3', 'openai::gpt-5.4'])
+  assert.deepEqual(storedPrefs(env), { favorites: [], recents: [], hiddenProviders: [], lastEffortByModel: {} }, 'adopting a storage snapshot does not overwrite localStorage')
+
+  // Unrelated storage keys and malformed values must not throw or corrupt valid state.
+  env.dispatchWindow('storage', { key: 'unrelated-key', newValue: '{bad', storageArea: env.storage })
+  env.dispatchWindow('storage', { key: STORAGE_KEY, newValue: '{bad', storageArea: env.storage })
+  ;[treeA, treeB] = env.renderInstances([{ key: 'a' }, { key: 'b' }])
+  assert.deepEqual(rowKeys(treeA), ['kimi::kimi-k3', 'openai::gpt-5.4', 'deepseek-official::deepseek-chat'])
+})
+
+test('safe degradation: missing modelDirectories skips registration without throwing', () => {
+  const env = setupBundle({ modelDirectories: null })
+  assert.equal(env.registerCount, 0)
+  assert.equal(env.component, null)
+  assert.equal(env.slotOptions, null)
+  assert.deepEqual([...env.plugin.inject], ['slots', 'locale', 'sessions'])
+  assert.deepEqual(env.injectCalls, [['slots', 'modelDirectories', 'sessions']])
+  assert.equal(env.render(), null)
+})
+
+test('safe degradation: per-session directory/store failures return disabled, side-effect-free injection', async () => {
+  const goodState = { status: 'ready', current: { provider: 'kimi', model: 'kimi-k3', reasoningEffort: 'high' }, routable: true, groups: [], failures: [], pending: null, error: null }
+  const goodStore = { subscribe: () => () => {}, getSnapshot: () => goodState }
+  const cases = [
+    ['directoryFor throws', { modelDirectories: { directoryFor() { throw new Error('scope gone') } } }],
+    ['directoryFor returns null', { modelDirectories: { directoryFor() { return null } } }],
+    ['directory store missing', { directory: { load: () => Promise.resolve(), select: () => Promise.resolve({ ok: true }) } }],
+    ['store getSnapshot missing', { directory: { store: { subscribe: () => () => {} }, load: () => Promise.resolve(), select: () => Promise.resolve({ ok: true }) } }],
+    ['directory select/load missing', { directory: { store: goodStore } }],
+  ]
+  for (const [name, opts] of cases) {
+    const env = setupBundle(opts)
+    assert.equal(env.registerCount, 1, name)
+    assert.equal(env.injected.available, false, name)
+    const snapshot = env.injected.directory.getSnapshot()
+    assert.equal(snapshot.status, 'error', name)
+    assert.deepEqual([...snapshot.groups], [], name)
+    assert.equal(typeof env.injected.directory.subscribe(() => {}), 'function', name)
+    assert.doesNotThrow(() => env.injected.load(), name)
+    const result = await env.injected.select({ provider: 'kimi', model: 'kimi-k3', reasoningEffort: 'high' })
+    assert.equal(result.ok, false, name)
+    assert.equal(result.error.code, 'unavailable', name)
+    const tree = env.render()
+    const modelBtn = findAll(tree, isModelTrigger)[0]
+    assert.equal(modelBtn.props.disabled, true, name)
+    assert.equal(modelBtn.props['aria-label'], '选择模型: 当前会话暂不支持切换模型', name)
+    assert.equal(findAll(tree, isEffortTrigger).length, 0, name)
+    modelBtn.props.onClick()
+    assert.equal(findAll(env.render(), isModelModal).length, 0, name)
+  }
+})
+
+test('safe degradation: missing sessions skips registration; throwing sessions disables capsule; hostile optional verbs never throw', async () => {
+  const missing = setupBundle({ sessions: null })
+  assert.equal(missing.registerCount, 0)
+  assert.equal(missing.slotOptions, null)
+  assert.equal(missing.render(), null)
+
+  for (const sessions of [{}, { subagentAddress() { throw new Error('session gone') } }]) {
+    const env = setupBundle({ sessions })
+    assert.equal(env.registerCount, 1)
+    assert.equal(env.injected.available, false)
+    const tree = env.render()
+    assert.equal(findAll(tree, isModelTrigger)[0].props.disabled, true)
+    assert.equal(findAll(tree, isEffortTrigger)[0].props.disabled, true)
+  }
+
+  const env = setupBundle({
+    localeResolveText() { throw new Error('locale lookup failed') },
+    directory: {
+      store: {
+        subscribe: () => () => {},
+        getSnapshot: () => ({ status: 'ready', current: { provider: 'kimi', model: 'kimi-k3', reasoningEffort: 'high' }, routable: true, groups: [{ id: 'kimi', name: 'Kimi', models: [{ id: 'kimi-k3', name: 'Kimi K3', badge: { text: 'NEW' } }] }], failures: [], pending: null, error: null }),
+      },
+      load: () => Promise.reject(new Error('advisory load failed')),
+      select: () => Promise.resolve({ ok: true }),
+    },
+  })
+  assert.equal(env.injected.resolveText('NEW'), 'NEW')
+  assert.doesNotThrow(() => env.injected.load())
+  await tick()
+  let tree = env.render()
+  findAll(tree, isModelTrigger)[0].props.onClick()
+  await tick()
+  tree = env.render()
+  assert.equal(findAll(tree, isModelModal).length, 1)
+  assert.equal(textOf(findAll(tree, n => n.props?.className === 'mp-badge')[0]), 'NEW')
+})
+
 test('CSS: provider hover/focus hide no overlap; unified capsule + motion keyframes present; old CSS removed', () => {
   const match = clientSource.match(/const MODEL_PICKER_CSS = (".*")\n/)
   assert.ok(match, 'MODEL_PICKER_CSS literal found in client.js')
@@ -484,4 +925,7 @@ test('CSS: provider hover/focus hide no overlap; unified capsule + motion keyfra
   assert.match(css, /@keyframes mpEffortPopOut/)
   assert.match(css, /\.mp-effort-pop--closing\s*\{[^}]*animation:\s*mpEffortPopOut/)
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
+  // Mobile narrow layout rules: compact modal frame, rail, keys and capsule.
+  assert.match(css, /@media \(max-width: 680px\) \{[\s\S]*?\.mp-modal-frame \{ width: calc\(100vw - 16px\); height: min\(78dvh, 620px\); \}[\s\S]*?\.mp-rail \{ width: 132px; \}[\s\S]*?\.mp-prov-btn \{ padding-left: 7px; font-size: 12px; \}[\s\S]*?\.mp-keys span:nth-child\(n\+3\) \{ display: none; \}/)
+  assert.match(css, /@media \(max-width: 420px\) \{[\s\S]*?\.mp-effort-rail \{ --mp-cell: 38px; \}[\s\S]*?\.mp-combo \{ max-width: min\(340px, 66vw\); \}/)
 })

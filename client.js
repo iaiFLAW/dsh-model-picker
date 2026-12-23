@@ -252,13 +252,14 @@ function computeVisible(input) {
   for (const item of pool) {
     const { group, model, key } = item
     const isCurrent = current != null && current.provider === group.id && current.model === model.id
-    const fav = safePrefs.favorites.includes(key)
+    const favIdx = safePrefs.favorites.indexOf(key)
+    const fav = favIdx >= 0
     const recIdx = safePrefs.recents.findIndex(r => r.key === key)
 
     if (!hasQuery) {
       let rank = 0
       if (isCurrent) rank = -1000
-      else if (fav) rank = -500
+      else if (fav) rank = -500 + favIdx
       else if (recIdx >= 0) rank = -100 + recIdx
       scored.push({ group, model, key, rank, order: item.order, recentEffort: item.recentEffort })
       continue
@@ -278,7 +279,7 @@ function computeVisible(input) {
     if (gNL.includes(tokens[0]) || gIL.includes(tokens[0])) s += 15
     if (recIdx >= 0) s += Math.max(0, 60 - recIdx * 6)
     if (isCurrent) s += 50
-    if (fav) s += 20
+    if (fav) s += 20 + Math.max(0, 9 - Math.min(favIdx, 9))
     scored.push({ group, model, key, rank: -s, order: item.order, recentEffort: item.recentEffort })
   }
 
@@ -447,6 +448,17 @@ const EFFORT_EXIT_MS = 140
 /** Raised effort rail sits this close above the unified capsule. */
 const EFFORT_POP_GAP = 4
 
+/** Stable empty snapshot for safe degradation when directory state is unavailable. */
+const EMPTY_DIRECTORY_SNAPSHOT = Object.freeze({
+  status: 'error',
+  current: null,
+  routable: false,
+  groups: [],
+  failures: [],
+  pending: null,
+  error: null,
+})
+
 const ICON_PATHS = {
   star: 'm12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z',
 }
@@ -525,15 +537,66 @@ function iconSparkleOutline() {
     h('path', { key: 'p', d: 'M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9L12 3z' }))
 }
 
-/** Cross-instance preference sync within one browser tab. */
+/** Cross-instance preference sync within one browser tab, plus storage events across tabs. */
 const prefListeners = new Set()
+let sharedPrefsCache = null
+
 function readSharedPrefs() {
-  try { return loadPrefs(window.localStorage) } catch { return defaultPrefs() }
+  if (sharedPrefsCache !== null) return sharedPrefsCache
+  try {
+    sharedPrefsCache = loadPrefs(window.localStorage)
+  } catch {
+    sharedPrefsCache = defaultPrefs()
+  }
+  return sharedPrefsCache
 }
-function commitSharedPrefs(next) {
+
+function notifyPrefs(next) {
+  sharedPrefsCache = next
+  for (const fn of prefListeners) {
+    try { fn(next) } catch { /* one bad listener must not block other sessions */ }
+  }
+}
+
+/**
+ * Apply an update to the freshest shared preferences, never a stale render snapshot.
+ * `update` may be a complete next value or a functional updater.
+ */
+function commitSharedPrefs(update) {
+  const current = readSharedPrefs()
+  const next = typeof update === 'function' ? update(current) : update
   const clean = sanitizePrefs(next)
+  sharedPrefsCache = clean
   try { savePrefs(window.localStorage, clean) } catch { /* ignore */ }
-  for (const fn of prefListeners) fn(clean)
+  for (const fn of prefListeners) {
+    try { fn(clean) } catch { /* one bad listener must not block other sessions */ }
+  }
+  return clean
+}
+
+function adoptStoragePrefs(rawValue) {
+  let next = defaultPrefs()
+  if (rawValue != null) {
+    try { next = sanitizePrefs(JSON.parse(rawValue)) } catch { next = defaultPrefs() }
+  }
+  let previous = null
+  try { previous = JSON.stringify(readSharedPrefs()) } catch { previous = null }
+  let serialized = null
+  try { serialized = JSON.stringify(next) } catch { serialized = null }
+  if (previous !== null && serialized !== null && previous === serialized) return
+  notifyPrefs(next)
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  try {
+    window.addEventListener('storage', (event) => {
+      if (!event || event.key !== STORAGE_KEY) return
+      try {
+        if (event.storageArea && event.storageArea !== window.localStorage) return
+      } catch { /* ignore storageArea access issues */ }
+      adoptStoragePrefs(event.newValue)
+    })
+  } catch { /* storage events are optional */ }
 }
 
 function extractErrorMessage(res, fallback) {
@@ -571,8 +634,22 @@ function ModelPicker(props) {
   }, [t])
 
   const state = React.useSyncExternalStore(
-    fn => directory.subscribe(fn),
-    () => directory.getSnapshot(),
+    fn => {
+      try {
+        const unsubscribe = directory.subscribe(fn)
+        return typeof unsubscribe === 'function' ? unsubscribe : () => {}
+      } catch {
+        return () => {}
+      }
+    },
+    () => {
+      try {
+        const snapshot = directory.getSnapshot()
+        return snapshot && typeof snapshot === 'object' ? snapshot : EMPTY_DIRECTORY_SNAPSHOT
+      } catch {
+        return EMPTY_DIRECTORY_SNAPSHOT
+      }
+    },
   )
   const Portal = typeof useDocumentPortal === 'function' ? useDocumentPortal() : null
   const groups = Array.isArray(state.groups) ? state.groups : []
@@ -613,6 +690,7 @@ function ModelPicker(props) {
   const effortPulseTimerRef = React.useRef(null)
   const modalCloseTimerRef = React.useRef(null)
   const effortCloseTimerRef = React.useRef(null)
+  const selectionLockRef = React.useRef(false)
 
   const isPending = busy || localBusy || effortBusy
   const modelSwitching = localBusy || (busy && !effortBusy)
@@ -730,24 +808,24 @@ function ModelPicker(props) {
   }, [effortOpen, effortClosing, closeEffortPopup])
 
   const applyPrefs = React.useCallback((next) => {
-    commitSharedPrefs(next)
+    return commitSharedPrefs(next)
   }, [])
 
   const isHiddenProvider = React.useCallback(id => prefs.hiddenProviders.includes(id), [prefs.hiddenProviders])
 
   const doHideProvider = React.useCallback((pid) => {
-    applyPrefs(hideProvider(prefs, pid))
+    applyPrefs(current => hideProvider(current, pid))
     if (scope === `prov:${pid}`) setScope('all')
     setHiddenPopOpen(false)
-  }, [applyPrefs, prefs, scope])
+  }, [applyPrefs, scope])
 
   const doRestoreProvider = React.useCallback((pid) => {
-    applyPrefs(restoreProvider(prefs, pid))
-  }, [applyPrefs, prefs])
+    applyPrefs(current => restoreProvider(current, pid))
+  }, [applyPrefs])
 
   const doToggleFav = React.useCallback((key) => {
-    applyPrefs(toggleFavorite(prefs, key))
-  }, [applyPrefs, prefs])
+    applyPrefs(current => toggleFavorite(current, key))
+  }, [applyPrefs])
 
   const index = React.useMemo(() => buildIndex(groups), [groups])
   const visible = React.useMemo(() => computeVisible({
@@ -777,7 +855,7 @@ function ModelPicker(props) {
   const currentGroupName = currentEntry?.group.name || current?.provider || ''
   const currentModelName = currentEntry
     ? (currentEntry.model.name || currentEntry.model.id)
-    : (current?.model || tr('picker.allModels'))
+    : (current?.model || (available === false ? tr('picker.unavailable') : tr('picker.allModels')))
 
   const currentModel = currentEntry?.model || null
   const curOffered = React.useMemo(
@@ -887,22 +965,26 @@ function ModelPicker(props) {
 
   // Switch model only: triggered from the model-picker modal rows.
   const attemptModelSelect = React.useCallback((provider, modelId) => {
-    if (locked || isPending || available === false || typeof select !== 'function') return
+    if (locked || isPending || selectionLockRef.current || available === false || typeof select !== 'function') return
     const key = modelKey(provider, modelId)
     const entry = index.modelMap.get(key)
     const model = entry?.model
-    const eff = defaultEffortFor(model, key, prefs, entry?.recentEffort)
+    // Resolve the target effort from the freshest shared prefs at click time; the
+    // success callback still applies recordRecent to the latest prefs on resolution.
+    const eff = defaultEffortFor(model, key, readSharedPrefs(), entry?.recentEffort)
 
     const selection = { provider, model: modelId }
     if (eff) selection.reasoningEffort = eff
 
     attemptRef.current = { provider, model: modelId }
+    selectionLockRef.current = true
     setLocalBusy(true)
     setErrorMsg(null)
 
     Promise.resolve()
       .then(() => select(selection))
       .then((res) => {
+        selectionLockRef.current = false
         setLocalBusy(false)
         // directory.select resolves with { ok: false, error } on failure.
         const snapshot = directory.getSnapshot?.() || {}
@@ -916,22 +998,23 @@ function ModelPicker(props) {
           setShakeSeq(s => s + 1)
           return
         }
-        applyPrefs(recordRecent(prefs, key, eff))
+        applyPrefs(current => recordRecent(current, key, eff))
         closeModal()
       })
       .catch((err) => {
+        selectionLockRef.current = false
         setLocalBusy(false)
         const raw = err && err.message ? String(err.message) : String(err || 'select failed')
         const friendly = /writer-held|occupied/i.test(raw) ? tr('picker.errorOccupied') : raw
         setErrorMsg(tr('picker.errorPrefix', { msg: friendly }))
         setShakeSeq(s => s + 1)
       })
-  }, [locked, isPending, available, select, index, prefs, applyPrefs, closeModal, directory, tr])
+  }, [locked, isPending, available, select, index, applyPrefs, closeModal, directory, tr])
 
   // Switch reasoning effort inline via the right half of the unified capsule.
   const switchEffort = React.useCallback((effortId) => {
     if (!current || !currentEntry || locked || available === false || typeof select !== 'function') return
-    if (isPending || effortClosing) return
+    if (isPending || effortClosing || selectionLockRef.current) return
     if (!curOffered.some(e => e.id === effortId)) return
     if (effortId === curDefaultEffId) {
       closeEffortPopup(true)
@@ -939,6 +1022,7 @@ function ModelPicker(props) {
     }
     const key = modelKey(current.provider, current.model)
     const selection = { provider: current.provider, model: current.model, reasoningEffort: effortId }
+    selectionLockRef.current = true
     setEffortBusy(true)
     setPendingEffort(effortId)
     setEffortError(null)
@@ -946,6 +1030,7 @@ function ModelPicker(props) {
     Promise.resolve()
       .then(() => select(selection))
       .then((res) => {
+        selectionLockRef.current = false
         setEffortBusy(false)
         const snapshot = directory.getSnapshot?.() || {}
         const ok = res ? res.ok !== false : snapshot.status !== 'error'
@@ -958,19 +1043,20 @@ function ModelPicker(props) {
           setEffortError(tr('picker.errorPrefix', { msg: friendly }))
           return
         }
-        applyPrefs(recordRecent(prefs, key, effortId))
+        applyPrefs(latest => recordRecent(latest, key, effortId))
         setPendingEffort(null)
         closeEffortPopup(true)
         pulseEffortCapsule()
       })
       .catch((err) => {
+        selectionLockRef.current = false
         setEffortBusy(false)
         setPendingEffort(null)
         const raw = err && err.message ? String(err.message) : String(err || 'select failed')
         const friendly = /writer-held|occupied/i.test(raw) ? tr('picker.errorOccupied') : raw
         setEffortError(tr('picker.errorPrefix', { msg: friendly }))
       })
-  }, [current, currentEntry, locked, available, select, isPending, curOffered, curDefaultEffId, effortClosing, closeEffortPopup, prefs, applyPrefs, directory, tr, pulseEffortCapsule])
+  }, [current, currentEntry, locked, available, select, isPending, curOffered, curDefaultEffId, effortClosing, closeEffortPopup, applyPrefs, directory, tr, pulseEffortCapsule])
 
   // Scroll highlighted row into view when requested by keyboard navigation.
   React.useEffect(() => {
@@ -1215,7 +1301,7 @@ function ModelPicker(props) {
           h('button', {
             type: 'button',
             className: 'mp-link-btn',
-            onClick: () => applyPrefs({ ...prefs, hiddenProviders: [] }),
+            onClick: () => applyPrefs(current => ({ ...current, hiddenProviders: [] })),
           }, tr('picker.restoreAll')),
         ),
         counts.hiddenGroups.map(g => h('button', {
@@ -1497,41 +1583,133 @@ function ModelPicker(props) {
 }
 
 
+    const MODEL_PICKER_UNAVAILABLE = 'Model selection is unavailable'
+    const MODEL_PICKER_UNAVAILABLE_STORE = {
+      subscribe: () => () => {},
+      getSnapshot: () => EMPTY_DIRECTORY_SNAPSHOT,
+    }
+    const unavailableSelection = () => ({
+      ok: false,
+      error: { code: 'unavailable', message: MODEL_PICKER_UNAVAILABLE },
+    })
+    const modelSelectable = (address) => address === undefined || address.mode === 'continuable'
+    function probeSessionAddress(sessions, sessionId) {
+      if (!sessions) return { ok: false, address: undefined }
+      if (typeof sessions.subagentAddress !== 'function') return { ok: false, address: undefined }
+      try {
+        return { ok: true, address: sessions.subagentAddress(sessionId) }
+      } catch {
+        return { ok: false, address: undefined }
+      }
+    }
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'sessions'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), NS + ': dictionaries')
 
-        const modelSelectable = (address) => address === undefined || address.mode === 'continuable'
-        let sessions = null
-        try { sessions = ctx.sessions } catch { sessions = null }
+        let fallbackSlots = null
+        try { fallbackSlots = ctx.slots || (typeof ctx.get === 'function' ? ctx.get('slots') : null) || null } catch { fallbackSlots = null }
 
-        ctx.slots.inject('conversation.input.model', () => ctx.slots.register({
-          name: 'conversation.input.model',
-          locale: NS,
-          priority: -1,
-          inject: (sessionId) => {
-            const models = ctx.get('modelDirectories') || ctx.modelDirectories
-            if (!models || typeof models.directoryFor !== 'function') {
-              throw new Error('dsh-model-picker: modelDirectories service is unavailable')
-            }
-            const directory = models.directoryFor(sessionId)
-            const address = sessions ? sessions.subagentAddress(sessionId) : undefined
-            const available = modelSelectable(address)
-            return {
-              available,
-              directory: directory.store,
-              load: () => {
-                if (!available) return
-                directory.load().catch(() => {})
-              },
-              resolveText: (text) => ctx.locale.resolveText(text),
-              select: (selection) => available
-                ? directory.select(selection)
-                : Promise.resolve({ ok: false, error: { code: 'unavailable', message: 'Model selection unavailable' } }),
-            }
-          },
-        }, ModelPicker))
+        const resolveText = (text) => {
+          try {
+            if (ctx.locale && typeof ctx.locale.resolveText === 'function') return ctx.locale.resolveText(text)
+          } catch { /* fall through to raw string */ }
+          return typeof text === 'string' ? text : String(text ?? '')
+        }
+
+        const resolveModels = (scope) => {
+          try {
+            let models
+            if (scope && typeof scope.get === 'function') models = scope.get('modelDirectories')
+            if (!models && typeof ctx.get === 'function') models = ctx.get('modelDirectories')
+            if (!models) models = (scope && scope.modelDirectories) || ctx.modelDirectories
+            return models || null
+          } catch {
+            return null
+          }
+        }
+
+        const resolveSessions = (scope) => {
+          try {
+            let sessions
+            if (scope && typeof scope.get === 'function') sessions = scope.get('sessions')
+            if (!sessions && typeof ctx.get === 'function') sessions = ctx.get('sessions')
+            if (!sessions) sessions = (scope && scope.sessions) || ctx.sessions
+            return sessions || null
+          } catch {
+            return null
+          }
+        }
+
+        const registerWith = (scope, models, sessions) => {
+          const slots = (scope && scope.slots) || fallbackSlots
+          if (!slots || typeof slots.inject !== 'function' || typeof slots.register !== 'function') return false
+          slots.inject('conversation.input.model', () => slots.register({
+            name: 'conversation.input.model',
+            locale: NS,
+            priority: -1,
+            inject: (sessionId) => {
+              const unavailable = () => ({
+                available: false,
+                directory: MODEL_PICKER_UNAVAILABLE_STORE,
+                load: () => {},
+                resolveText,
+                select: () => Promise.resolve(unavailableSelection()),
+              })
+              if (!models || typeof models.directoryFor !== 'function') return unavailable()
+              let directory = null
+              try {
+                directory = models.directoryFor(sessionId)
+              } catch {
+                return unavailable()
+              }
+              if (!directory || typeof directory !== 'object') return unavailable()
+              const store = directory.store
+              if (!store || typeof store.subscribe !== 'function' || typeof store.getSnapshot !== 'function') return unavailable()
+              if (typeof directory.select !== 'function' || typeof directory.load !== 'function') return unavailable()
+              const addressResult = probeSessionAddress(sessions, sessionId)
+              const available = addressResult.ok && modelSelectable(addressResult.address)
+              return {
+                available,
+                directory: store,
+                load: () => {
+                  if (!available) return
+                  try {
+                    const pendingLoad = directory.load()
+                    if (pendingLoad && typeof pendingLoad.catch === 'function') pendingLoad.catch(() => { /* surfaced on the store */ })
+                  } catch { /* load is advisory; store exposes errors */ }
+                },
+                resolveText,
+                select: (selection) => {
+                  if (!available || typeof directory.select !== 'function') return Promise.resolve(unavailableSelection())
+                  try {
+                    return Promise.resolve(directory.select(selection))
+                  } catch (err) {
+                    return Promise.reject(err)
+                  }
+                },
+              }
+            },
+          }, ModelPicker))
+          return true
+        }
+
+        // Follow the official model-selection pattern: only claim the composer
+        // seat while ModelDirectoryResolver is available. If the official plugin
+        // is disabled or absent, do not register and never throw during render.
+        if (typeof ctx.inject === 'function') {
+          try {
+            ctx.inject(['slots', 'modelDirectories', 'sessions'], (scope) => {
+              const target = scope || ctx
+              const models = resolveModels(target)
+              const sessions = resolveSessions(target)
+              if (models) registerWith(target, models, sessions)
+            })
+          } catch { /* missing/broken service must not break the composer */ }
+        } else {
+          const models = resolveModels(ctx)
+          if (models) registerWith(ctx, models, resolveSessions(ctx))
+        }
       },
     }
   },
