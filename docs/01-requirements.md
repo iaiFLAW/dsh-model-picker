@@ -199,7 +199,7 @@ v0.1.0 发布后的非破坏性质量加固，UI、交互、架构与功能保�
 6. 版本与分发：**0.1.2 已在此前发布并占用，npm 版本不可复用、GitHub 已发布 tag/Release 不改写**，因此本次补丁按语义化版本升至 **0.1.3** 并发布 npm `@iaiflaw/dsh-model-picker@0.1.3`、GitHub tag `v0.1.3` / Release 与归档。
 
 
-## 13. v0.1.4 浏览器 ModuleLoader 身份修复（2026-12-23）
+## 13. v0.1.4 浏览器 ModuleLoader 身份修复（2026-12-24）
 
 **问题（由实际安装 Agent 在另一台设备发现并验证）**：v0.1.3 已把 npm 包名、`package.json.name` 与 `cordis.patch.yml` 的 bundle 行改为作用域名 `@iaiflaw/dsh-model-picker`，但 `scripts/build-client.mjs` 生成的 `window.__ModuleLoader__.load({ id: ... })` 仍写死旧的不带作用域名 `dsh-model-picker`。DSH `0.3.0-rc.4` 使用**解析后的包名**作为客户端模块身份；全新安装 npm `@iaiflaw/dsh-model-picker@0.1.3` 后 `plugin_manager` 虽返回 `enabled: true`、`application: applied`、`warnings: []`，实时 `conversation.input.model` 槽位却只有官方选择器（`priority: 0`）生效，插件（应为 `priority: -1`）没有注册；不是 npm 安装失败，也不只是视觉/CSS 问题。
 
