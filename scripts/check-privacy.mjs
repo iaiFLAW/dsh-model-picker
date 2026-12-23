@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 const SCAN_DIRS = ['src', 'scripts', 'test', 'locale']
-const SCAN_FILES = ['index.js', 'client.js', 'package.json', 'cordis.patch.yml', 'README.md', 'README.en.md', 'LICENSE', 'icon.svg', '.gitignore']
+const SCAN_FILES = ['index.js', 'client.js', 'package.json', 'cordis.patch.yml', 'README.md', 'README.en.md', 'LICENSE', 'icon.svg', '.gitignore', 'docs/preview.html']
 const SKIP_FILES = new Set([path.join(root, 'scripts', 'check-privacy.mjs')])
 
 function walk(dir, out) {

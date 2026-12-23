@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dsh-model-picker — 界面预览（虚构示例数据）</title>
+<!-- Standalone UI preview generated from the shipped v0.1.0 plugin CSS. All providers, models, workspaces and account labels are fictional sample data. -->
+<style>
+:root {
+    --dsw-static-neutral-bluish-00: #ffffff;
+    --dsw-static-neutral-bluish-50: #f9fafb;
+    --dsw-static-neutral-bluish-55: #f5f7fa;
+    --dsw-static-neutral-bluish-60: #f5f6f7;
+    --dsw-static-neutral-bluish-75: #f1f3f5;
+    --dsw-static-neutral-bluish-90: #edf0f4;
+    --dsw-static-neutral-bluish-100: #ebeef2;
+    --dsw-static-neutral-bluish-150: #e9ecf2;
+    --dsw-static-neutral-bluish-200: #e1e5ee;
+    --dsw-static-neutral-bluish-300: #cfd3d6;
+    --dsw-static-neutral-bluish-400: #adb2b8;
+    --dsw-static-neutral-bluish-500: #979da6;
+    --dsw-static-neutral-bluish-600: #81858c;
+    --dsw-static-neutral-bluish-700: #61666b;
+    --dsw-static-neutral-bluish-750: #43454a;
+    --dsw-static-neutral-bluish-800: #353638;
+    --dsw-static-neutral-bluish-850: #2c2c2e;
+    --dsw-static-neutral-bluish-875: #232324;
+    --dsw-static-neutral-bluish-950: #151517;
+    --dsw-static-neutral-bluish-1000: #0f1115;
+    --dsw-static-deepseek-50: #edf3fe;
+    --dsw-static-deepseek-100: #e4edfd;
+    --dsw-static-deepseek-400: #7aaaff;
+    --dsw-static-deepseek-450: #5686fe;
+    --dsw-static-deepseek-500: #4176e6;
+    --dsw-static-blue-75: #e5f0ff;
+    --dsw-static-amber-400: #f7ad31;
+    --dsw-static-amber-500: #f59e0b;
+    --dsw-static-amber-600: #dd8629;
+    --dsw-static-green-500: #22c55e;
+    --dsw-static-red-600: #ec1313;
+    --dsw-static-red-400: #f25a5a;
+    --dsw-radius-sm: 8px;
+    --dsw-radius-md: 12px;
+    --dsw-radius-lg: 16px;
+    --dsw-elevation-stroke: 0 0 0 .5px var(--dsw-elevation-stroke-color);
+  }
+body {
+    --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
+    --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-00);
+    --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-00);
+    --dsw-alias-bg-module-platform: var(--dsw-static-neutral-bluish-60);
+    --dsw-alias-bg-overlay: var(--dsw-static-neutral-bluish-150);
+    --dsw-alias-bg-mask-1: #0000003d;
+    --dsw-alias-border-l1: #0000000a;
+    --dsw-alias-border-l2: #0000001a;
+    --dsw-alias-border-l3: #0000001f;
+    --dsw-alias-label-primary: var(--dsw-static-neutral-bluish-1000);
+    --dsw-alias-label-secondary: var(--dsw-static-neutral-bluish-700);
+    --dsw-alias-label-tertiary: var(--dsw-static-neutral-bluish-600);
+    --dsw-alias-label-caption: var(--dsw-static-neutral-bluish-400);
+    --dsw-alias-label-dimmed: var(--dsw-static-neutral-bluish-200);
+    --dsw-alias-label-on-color: #ffffff;
+    --dsw-alias-interactive-bg-hover: #2631480f;
+    --dsw-alias-interactive-bg-active: #2631481a;
+    --dsw-alias-interactive-bg-hover-danger: #ec13130d;
+    --dsw-alias-button-info-fill: var(--dsw-static-deepseek-500);
+    --dsw-alias-button-info-hover: #4176e6;
+    --dsw-alias-button-ghost-active-fill: var(--dsw-static-neutral-bluish-100);
+    --dsw-alias-state-business-primary: var(--dsw-static-deepseek-500);
+    --dsw-alias-state-error-primary: var(--dsw-static-red-600);
+    --dsw-alias-state-warn-label: var(--dsw-static-amber-600);
+    --dsw-alias-scrollbar-bg-l2: var(--dsw-static-neutral-bluish-200);
+    --dsw-elevation-stroke-color: var(--dsw-alias-border-l2);
+    --dsw-elevation-prominent: var(--dsw-elevation-stroke), 0 12px 32px -8px #00000024, 0 4px 12px -4px #00000014;
+    --dsw-elevation-panel: var(--dsw-elevation-stroke), 0 3px 8px 0 #0000000a, 0 0 16px 0 #00000008;
+  }
+body[data-ds-dark-theme] {
+    --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-950);
+    --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-875);
+    --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-850);
+    --dsw-alias-bg-module-platform: var(--dsw-static-neutral-bluish-800);
+    --dsw-alias-bg-overlay: var(--dsw-static-neutral-bluish-700);
+    --dsw-alias-bg-mask-1: #00000080;
+    --dsw-alias-border-l1: #ffffff0f;
+    --dsw-alias-border-l2: #ffffff1f;
+    --dsw-alias-border-l3: #ffffff29;
+    --dsw-alias-label-primary: var(--dsw-static-neutral-bluish-50);
+    --dsw-alias-label-secondary: var(--dsw-static-neutral-bluish-300);
+    --dsw-alias-label-tertiary: var(--dsw-static-neutral-bluish-400);
+    --dsw-alias-label-caption: var(--dsw-static-neutral-bluish-600);
+    --dsw-alias-label-dimmed: var(--dsw-static-neutral-bluish-700);
+    --dsw-alias-label-on-color: #ffffff;
+    --dsw-alias-interactive-bg-hover: #ffffff12;
+    --dsw-alias-interactive-bg-active: #ffffff1f;
+    --dsw-alias-interactive-bg-hover-danger: #ec131324;
+    --dsw-alias-button-info-fill: var(--dsw-static-deepseek-450);
+    --dsw-alias-button-info-hover: var(--dsw-static-deepseek-500);
+    --dsw-alias-button-ghost-active-fill: var(--dsw-static-neutral-bluish-800);
+    --dsw-alias-state-business-primary: var(--dsw-static-deepseek-400);
+    --dsw-alias-state-error-primary: var(--dsw-static-red-400);
+    --dsw-alias-state-warn-label: var(--dsw-static-amber-400);
+    --dsw-alias-scrollbar-bg-l2: var(--dsw-static-neutral-bluish-800);
+    --dsw-elevation-stroke-color: var(--dsw-alias-border-l2);
+    --dsw-elevation-prominent: var(--dsw-elevation-stroke), 0 16px 40px -8px #00000080, 0 4px 16px -4px #00000060;
+    --dsw-elevation-panel: var(--dsw-elevation-stroke), 0 3px 8px 0 #00000040;
+  }
+</style>
+<style>
+/* Preview mock shell only. The plugin UI below uses the actual extracted MODEL_PICKER_CSS. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.pv-app { display: flex; width: 100vw; height: 100vh; overflow: hidden; background: var(--dsw-alias-bg-base); }
+.pv-sidebar { width: 264px; flex: none; display: flex; flex-direction: column; min-height: 0; padding: 18px 14px 12px; background: color-mix(in srgb, var(--dsw-alias-bg-module-platform) 55%, var(--dsw-alias-bg-base)); border-right: 1px solid var(--dsw-alias-border-l1); }
+.pv-brand { display: flex; align-items: center; gap: 9px; padding: 2px 8px 18px; }
+.pv-logo { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, #4176e6, #6fa3ff); color: #fff; font-size: 9px; font-weight: 800; letter-spacing: .3px; flex: none; box-shadow: 0 2px 5px color-mix(in srgb, #4176e6 28%, transparent); }
+.pv-brand-name { font-size: 13.5px; font-weight: 700; letter-spacing: -.1px; white-space: nowrap; }
+.pv-brand-tag { font-size: 10px; line-height: 16px; padding: 1px 6px; border-radius: 999px; font-weight: 600; white-space: nowrap; color: var(--dsw-alias-button-info-fill); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 10%, transparent); }
+.pv-new { width: 100%; display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); margin-bottom: 12px; }
+.pv-new svg { color: var(--dsw-alias-button-info-fill); }
+.pv-nav-item { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 8px; font-size: 13px; color: var(--dsw-alias-label-secondary); text-decoration: none; }
+.pv-nav-item + .pv-nav-item { margin-top: 2px; }
+.pv-nav-icon { width: 16px; height: 16px; display: grid; place-items: center; color: var(--dsw-alias-label-tertiary); flex: none; }
+.pv-section-title { margin: 20px 10px 7px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: .03em; color: var(--dsw-alias-label-caption); }
+.pv-ws-list { display: flex; flex-direction: column; gap: 1px; }
+.pv-ws { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; color: var(--dsw-alias-label-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-ws-icon { width: 15px; height: 15px; display: grid; place-items: center; color: var(--dsw-alias-label-tertiary); flex: none; }
+.pv-ws.active { color: var(--dsw-alias-label-primary); font-weight: 600; background: color-mix(in srgb, var(--dsw-alias-interactive-bg-active) 65%, transparent); }
+.pv-ws.active .pv-ws-icon { color: var(--dsw-alias-button-info-fill); }
+.pv-sessions { margin: 3px 0 0 24px; padding-left: 11px; border-left: 1px solid var(--dsw-alias-border-l1); display: flex; flex-direction: column; gap: 2px; }
+.pv-session { font-size: 12.5px; line-height: 18px; padding: 5px 8px; border-radius: 7px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-session.active { background: var(--dsw-alias-interactive-bg-active); color: var(--dsw-alias-label-primary); font-weight: 500; }
+.pv-profile { margin-top: auto; display: flex; align-items: center; gap: 9px; padding: 11px 8px 2px; border-top: 1px solid var(--dsw-alias-border-l1); }
+.pv-profile-avatar { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--dsw-alias-button-info-fill); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 12%, transparent); border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 18%, transparent); }
+.pv-profile-name { font-size: 12px; line-height: 17px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.pv-profile-sub { font-size: 10.5px; line-height: 15px; color: var(--dsw-alias-label-caption); margin-top: 1px; }
+
+.pv-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: radial-gradient(1000px 480px at 48% 0%, color-mix(in srgb, var(--dsw-alias-button-info-fill) 5%, transparent), transparent 72%), var(--dsw-alias-bg-base); }
+.pv-header { height: 54px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.pv-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.pv-tag { font-size: 10px; line-height: 16px; font-weight: 600; padding: 2px 7px; border-radius: 999px; color: var(--dsw-alias-button-info-fill); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 10%, transparent); }
+.pv-note { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; color: var(--dsw-alias-label-caption); white-space: nowrap; }
+.pv-note-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-button-info-fill); opacity: .8; flex: none; }
+
+.pv-hero { padding: 68px 28px 0; display: flex; flex-direction: column; align-items: center; user-select: none; }
+.pv-hero-mark { display: flex; align-items: center; gap: 11px; font-size: 31px; line-height: 1.25; font-weight: 700; letter-spacing: -.7px; color: var(--dsw-alias-label-primary); }
+.pv-hero-mark-icon { width: 35px; height: 35px; border-radius: 10px; display: grid; place-items: center; color: var(--dsw-alias-button-info-fill); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 11%, transparent); border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 18%, transparent); flex: none; }
+.pv-hero-sub { margin-top: 12px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-tertiary); text-align: center; }
+.pv-cards { margin-top: 38px; width: min(840px, 100%); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.pv-card { --pv-c: #4176e6; min-height: 126px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 16px 16px 15px; border-radius: 15px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent); }
+.pv-card:nth-child(2) { --pv-c: #8a67df; }
+.pv-card:nth-child(3) { --pv-c: #1fa55a; }
+.pv-card:nth-child(4) { --pv-c: #df8531; }
+.pv-card-icon { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 9px; color: var(--pv-c); background: color-mix(in srgb, var(--pv-c) 11%, transparent); }
+.pv-card-text { font-size: 13px; line-height: 1.55; font-weight: 500; color: var(--dsw-alias-label-secondary); }
+
+.pv-composer-wrap { margin-top: auto; width: 100%; display: flex; justify-content: center; padding: 26px 28px 0; }
+.pv-composer { width: min(820px, 100%); display: flex; flex-direction: column; gap: 15px; padding: 17px 18px 11px; border-radius: 24px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 10px 30px -14px color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent), 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); }
+.pv-input { display: flex; align-items: center; min-height: 24px; font-size: 15px; line-height: 24px; color: var(--dsw-alias-label-caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-caret { width: 1.5px; height: 18px; margin-right: 5px; border-radius: 1px; background: var(--dsw-alias-button-info-fill); flex: none; }
+.pv-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+.pv-left { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.pv-plus { width: 32px; height: 32px; margin-right: 7px; border-radius: 50%; border: 1px solid var(--dsw-alias-border-l2); display: grid; place-items: center; color: var(--dsw-alias-label-secondary); flex: none; background: var(--dsw-alias-bg-layer-1); }
+.pv-ctl { display: inline-flex; align-items: center; gap: 6px; padding: 5px 7px; border-radius: 8px; font-size: 12.5px; line-height: 18px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.pv-ctl svg { color: var(--dsw-alias-label-tertiary); flex: none; }
+.pv-chev { width: 10px; height: 10px; display: inline-flex; color: var(--dsw-alias-label-caption); }
+.pv-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pv-send { width: 32px; height: 32px; border-radius: 50%; border: none; display: grid; place-items: center; flex: none; background: var(--dsw-alias-button-info-fill); color: #fff; }
+body[data-ds-dark-theme] .pv-send { color: var(--dsw-alias-bg-base); }
+.pv-footnote { padding: 9px 20px 14px; text-align: center; font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-caption); background: var(--dsw-alias-bg-base); }
+</style>
+<style>
+.mp-overlay { position: fixed; inset: 0; z-index: 1200; background: var(--dsw-alias-bg-mask-1); backdrop-filter: blur(2px); display: flex; align-items: flex-start; justify-content: center; padding-top: max(36px, 13vh); }
+.mp-overlay[hidden] { display: none; }
+.mp-modal { width: min(780px, calc(100vw - 32px)); height: min(548px, calc(100dvh - 80px)); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); border-radius: var(--dsw-radius-lg); box-shadow: var(--dsw-elevation-prominent); border: 1px solid var(--dsw-alias-border-l1); display: flex; flex-direction: column; overflow: hidden; position: relative; outline: none; }
+.mp-modal--shake { animation: mpShake .24s ease-in-out; }
+@keyframes mpShake { 0%,100% { transform: translateX(0); } 30% { transform: translateX(-5px); } 70% { transform: translateX(5px); } }
+.mp-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none; }
+.mp-search-icon { color: var(--dsw-alias-label-tertiary); display: flex; flex: none; }
+.mp-search-input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--dsw-alias-label-primary); font-size: 15px; line-height: 24px; }
+.mp-search-input::placeholder { color: var(--dsw-alias-label-caption); }
+.mp-header-kbd { font-size: 11px; color: var(--dsw-alias-label-caption); border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; padding: 1px 6px; font-family: inherit; }
+.mp-icon-btn { width: 26px; height: 26px; border-radius: 7px; border: none; background: transparent; color: var(--dsw-alias-label-tertiary); display: grid; place-items: center; cursor: pointer; flex: none; }
+.mp-icon-btn:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.mp-body { flex: 1; min-height: 0; display: flex; }
+.mp-rail { width: 202px; flex: none; border-right: 1px solid var(--dsw-alias-border-l1); background: color-mix(in srgb, var(--dsw-alias-bg-module-platform) 50%, var(--dsw-alias-bg-layer-1)); display: flex; flex-direction: column; min-height: 0; position: relative; }
+.mp-rail-scroll { flex: 1; overflow-y: auto; padding: 8px; min-height: 0; }
+.mp-nav-item { width: 100%; border: none; background: transparent; display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 8px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); cursor: pointer; text-align: left; margin-bottom: 1px; }
+.mp-nav-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.mp-nav-item.active { background: var(--dsw-alias-interactive-bg-active); color: var(--dsw-alias-label-primary); font-weight: 500; }
+.mp-nav-icon { width: 15px; height: 15px; display: flex; flex: none; color: var(--dsw-alias-label-tertiary); }
+.mp-nav-item.active .mp-nav-icon { color: var(--dsw-alias-button-info-fill); }
+.mp-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-count { font-size: 11px; color: var(--dsw-alias-label-caption); flex: none; font-variant-numeric: tabular-nums; }
+.mp-rail-section { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--dsw-alias-label-caption); padding: 12px 9px 5px; }
+.mp-prov-row { position: relative; display: flex; align-items: center; }
+.mp-prov-btn { width: 100%; border: none; background: transparent; display: flex; align-items: center; gap: 7px; padding: 6px 30px 6px 9px; border-radius: 8px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); cursor: pointer; text-align: left; margin-bottom: 1px; }
+.mp-prov-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.mp-prov-btn.active { background: var(--dsw-alias-interactive-bg-active); color: var(--dsw-alias-label-primary); font-weight: 500; }
+.mp-prov-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dsw-alias-button-info-fill); flex: none; }
+.mp-prov-count { font-size: 11px; color: var(--dsw-alias-label-caption); flex: none; font-variant-numeric: tabular-nums; }
+.mp-prov-hide { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 23px; height: 23px; border-radius: 6px; border: none; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-tertiary); display: none; place-items: center; cursor: pointer; box-shadow: 0 0 0 1px var(--dsw-alias-border-l1); }
+.mp-prov-row:hover .mp-prov-hide, .mp-prov-hide:focus-visible { display: grid; }
+.mp-prov-row:hover .mp-prov-count, .mp-prov-row:has(.mp-prov-hide:focus-visible) .mp-prov-count { visibility: hidden; }
+.mp-prov-hide:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.mp-rail-footer { flex: none; border-top: 1px solid var(--dsw-alias-border-l1); padding: 6px 8px; position: relative; }
+.mp-hidden-toggle { width: 100%; border: none; background: transparent; border-radius: 8px; display: flex; align-items: center; gap: 7px; padding: 6px 9px; font-size: 12px; color: var(--dsw-alias-label-tertiary); cursor: pointer; }
+.mp-hidden-toggle:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
+.mp-hidden-pop { position: absolute; bottom: calc(100% + 4px); left: 8px; right: 8px; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; box-shadow: var(--dsw-elevation-panel); padding: 6px; z-index: 5; }
+.mp-hidden-pop[hidden] { display: none; }
+.mp-hidden-pop-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--dsw-alias-label-caption); padding: 2px 4px 6px; }
+.mp-link-btn { border: none; background: none; color: var(--dsw-alias-button-info-fill); font-size: 11px; cursor: pointer; padding: 0 2px; }
+.mp-hidden-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; border: none; background: none; padding: 5px 6px; border-radius: 6px; font-size: 12px; cursor: pointer; color: var(--dsw-alias-label-secondary); text-align: left; }
+.mp-hidden-item:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.mp-hidden-item span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.mp-subbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px 6px; flex: none; }
+.mp-scope-title { font-size: 12px; color: var(--dsw-alias-label-secondary); font-weight: 500; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mp-scope-sub { color: var(--dsw-alias-label-caption); font-weight: 400; font-size: 11px; white-space: nowrap; }
+.mp-subbar-right { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--dsw-alias-label-caption); flex: none; }
+.mp-scope-check { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--dsw-alias-label-tertiary); cursor: pointer; user-select: none; }
+.mp-scope-check input { margin: 0; accent-color: var(--dsw-alias-button-info-fill); }
+.mp-banner { margin: 2px 12px 6px; padding: 7px 10px; border-radius: 9px; font-size: 12px; line-height: 17px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex: none; }
+.mp-banner--error { background: var(--dsw-alias-interactive-bg-hover-danger); color: var(--dsw-alias-state-error-primary); }
+.mp-banner--warn { background: color-mix(in srgb, var(--dsw-static-amber-500) 12%, transparent); color: var(--dsw-alias-state-warn-label); }
+.mp-banner[hidden] { display: none; }
+.mp-banner-retry { border: none; background: none; color: inherit; font-weight: 600; cursor: pointer; padding: 0 2px; font-size: 12px; flex: none; }
+.mp-list { flex: 1; overflow-y: auto; padding: 2px 8px 8px; min-height: 0; scrollbar-color: var(--dsw-alias-scrollbar-bg-l2) transparent; }
+.mp-list::-webkit-scrollbar, .mp-rail-scroll::-webkit-scrollbar { width: 6px; }
+.mp-list::-webkit-scrollbar-thumb, .mp-rail-scroll::-webkit-scrollbar-thumb { background: var(--dsw-alias-scrollbar-bg-l2); border-radius: 3px; }
+.mp-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; cursor: pointer; min-height: 50px; position: relative; outline: none; }
+.mp-row:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.mp-row.active { background: var(--dsw-alias-interactive-bg-active); }
+.mp-row.current { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 7%, transparent); }
+.mp-row.current:hover { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 11%, transparent); }
+.mp-star { width: 22px; height: 26px; border: none; background: transparent; color: var(--dsw-alias-label-caption); display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; border-radius: 6px; }
+.mp-star:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-static-amber-500); }
+.mp-star.fav { color: var(--dsw-static-amber-500); }
+.mp-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mp-name-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mp-name { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-check { color: var(--dsw-alias-button-info-fill); display: flex; flex: none; }
+.mp-badge { font-size: 10px; line-height: 15px; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 12%, transparent); color: var(--dsw-alias-button-info-fill); flex: none; font-weight: 500; }
+.mp-current-tag { font-size: 10px; line-height: 15px; padding: 0 5px; border-radius: 4px; background: var(--dsw-alias-button-info-fill); color: #fff; flex: none; }
+.mp-sub-line { font-size: 11px; line-height: 15px; color: var(--dsw-alias-label-tertiary); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-sub-prov { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; color: var(--dsw-alias-label-secondary); }
+.mp-empty { padding: 48px 24px; text-align: center; color: var(--dsw-alias-label-tertiary); font-size: 13px; line-height: 1.7; }
+.mp-empty-icon { font-size: 24px; margin-bottom: 8px; opacity: .6; }
+.mp-footer { height: 34px; flex: none; border-top: 1px solid var(--dsw-alias-border-l1); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 11px; color: var(--dsw-alias-label-caption); background: color-mix(in srgb, var(--dsw-alias-bg-module-platform) 30%, var(--dsw-alias-bg-layer-1)); }
+.mp-footer-cur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--dsw-alias-label-tertiary); }
+.mp-keys { display: flex; align-items: center; gap: 10px; flex: none; }
+.mp-keys kbd { font-family: inherit; font-size: 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 4px; padding: 0 4px; margin-right: 2px; background: var(--dsw-alias-bg-layer-1); }
+@media (max-width: 680px) {
+.mp-rail { width: 154px; }
+}
+
+.mp-toolbar, .mp-toolbar *, .mp-effort-pop, .mp-effort-pop *, .mp-overlay, .mp-overlay * { box-sizing: border-box; }
+.mp-toolbar { display: inline-flex; align-items: center; min-width: 0; position: relative; }
+.mp-modal .mp-search-input, .mp-modal .mp-search-input:focus, .mp-modal .mp-search-input:focus-visible { border: none; outline: none; box-shadow: none; background: transparent; }
+.mp-failures { margin: 2px 12px 4px; font-size: 11px; color: var(--dsw-alias-state-warn-label); flex: none; }
+.mp-failures-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 8px; background: color-mix(in srgb, var(--dsw-static-amber-500) 10%, transparent); }
+.mp-failures-toggle { border: none; background: none; color: inherit; cursor: pointer; padding: 0; font-size: 11px; text-align: left; flex: 1; }
+.mp-failures-list { margin: 4px 0 2px; padding: 6px 8px; max-height: 92px; overflow-y: auto; border-radius: 8px; background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); line-height: 1.55; word-break: break-word; }
+.mp-failures-item + .mp-failures-item { margin-top: 3px; }
+.mp-retry-mini { border: none; background: transparent; color: var(--dsw-alias-button-info-fill); font-weight: 600; cursor: pointer; font-size: 11px; padding: 0 2px; flex: none; }
+.mp-kbd-esc { font-size: 11px; color: var(--dsw-alias-label-caption); border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; padding: 0 5px; line-height: 16px; flex: none; }
+.mp-scope-check { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--dsw-alias-label-secondary); cursor: pointer; white-space: nowrap; }
+.mp-banner { margin: 6px 14px 2px; padding: 7px 10px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; line-height: 1.45; }
+.mp-banner--error { background: color-mix(in srgb, var(--dsw-static-red-500) 12%, transparent); color: var(--dsw-alias-state-error-primary); border: 1px solid color-mix(in srgb, var(--dsw-static-red-500) 30%, transparent); }
+.mp-banner--warn { background: color-mix(in srgb, var(--dsw-static-amber-500) 10%, transparent); color: var(--dsw-alias-state-warn-label); }
+.mp-banner-retry { border: 1px solid currentColor; background: transparent; color: inherit; font-size: 11px; border-radius: 6px; padding: 3px 10px; cursor: pointer; flex: none; }
+.mp-footer-cur { flex: 1; min-width: 0; margin-right: 12px; }
+.mp-reason-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 8%, transparent); color: var(--dsw-alias-label-tertiary); font-size: 10px; line-height: 16px; white-space: nowrap; }
+.mp-reason-tag .mp-effort-glyph { color: var(--dsw-alias-label-caption); }
+
+/* ── Unified "Model · Effort" capsule ───────────────────────────────────── */
+.mp-combo { display: inline-flex; align-items: center; min-width: 0; max-width: min(360px, 60vw); height: 30px; padding: 1px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 18%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 6%, var(--dsw-alias-bg-layer-1)); color: var(--dsw-alias-label-primary); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); transition: border-color .18s ease, background .18s ease, box-shadow .18s ease; }
+@media (hover: hover) { .mp-combo:hover { border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 32%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 9%, var(--dsw-alias-bg-layer-1)); } }
+.mp-combo.open { border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 42%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 9%, var(--dsw-alias-bg-layer-1)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 11%, transparent); }
+.mp-combo.just-changed { animation: mpComboPulse .56s cubic-bezier(.2,.8,.2,1); }
+@keyframes mpComboPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dsw-alias-button-info-fill) 45%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+.mp-combo-model, .mp-combo-effort { appearance: none; border: none; outline: none; background: transparent; height: 100%; display: inline-flex; align-items: center; color: inherit; cursor: pointer; border-radius: 999px; padding: 0; font-family: inherit; transition: background .16s ease, color .16s ease, transform .12s ease, opacity .16s ease; }
+.mp-combo-model { padding: 0 8px 0 9px; gap: 4px; font-size: 13px; line-height: 20px; font-weight: 500; min-width: 0; flex: 0 1 auto; }
+.mp-combo-model-label { display: var(--dsh-composer-model-text-display, inline-block); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mp-combo-model-icon { display: var(--dsh-composer-model-icon-display, none); flex: none; }
+.mp-combo-sep { flex: none; color: var(--dsw-alias-label-caption); font-size: 12px; line-height: 1; margin: 0 1px; user-select: none; pointer-events: none; }
+.mp-combo-effort { padding: 0 5px 0 6px; gap: 4px; font-size: 12px; line-height: 20px; font-weight: 650; flex: none; white-space: nowrap; }
+.mp-combo-effort .mp-effort-glyph { color: var(--dsw-alias-button-info-fill); }
+.mp-combo-effort-label { color: var(--dsw-alias-label-primary); }
+.mp-combo-chevron { display: flex; align-items: center; color: var(--dsw-alias-label-tertiary); transition: transform .22s cubic-bezier(.2,.8,.2,1), color .16s ease; flex: none; }
+.mp-combo.open .mp-combo-chevron, .mp-combo-chevron.open { transform: rotate(180deg); color: var(--dsw-alias-button-info-fill); }
+@media (hover: hover) { .mp-combo-model:hover:not(:disabled), .mp-combo-effort:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); } }
+.mp-combo-model.open, .mp-combo-effort.open { background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 13%, transparent); }
+.mp-combo-model:active:not(:disabled), .mp-combo-effort:active:not(:disabled) { transform: scale(.96); }
+.mp-combo-model:focus-visible, .mp-combo-effort:focus-visible { box-shadow: inset 0 0 0 1.5px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); }
+.mp-combo-model:disabled, .mp-combo-effort:disabled { opacity: .55; cursor: default; }
+.mp-combo-effort:disabled .mp-combo-effort-label { color: var(--dsw-alias-label-secondary); }
+.mp-combo-busy { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 30%, transparent); border-top-color: var(--dsw-alias-button-info-fill); animation: mpEffortSpin .7s linear infinite; flex: none; box-sizing: border-box; display: inline-block; }
+@keyframes mpEffortSpin { to { transform: rotate(360deg); } }
+
+/* ── Compact reasoning-effort rail, close above the unified capsule ─────── */
+.mp-effort-pop { position: fixed; z-index: 1300; transform: translateY(-100%); display: flex; flex-direction: column; align-items: center; gap: 6px; animation: mpEffortPopIn .2s cubic-bezier(.22,.9,.3,1) both; will-change: transform, opacity; }
+.mp-effort-pop--closing { animation: mpEffortPopOut .14s cubic-bezier(.4,0,.6,1) both; pointer-events: none; }
+.mp-effort-rail { --mp-cell: 46px; position: relative; display: flex; align-items: center; padding: 4px; border-radius: 999px; background: var(--dsw-alias-bg-layer-1); border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 16%, var(--dsw-alias-border-l2)); box-shadow: var(--dsw-elevation-prominent); }
+.mp-effort-glider { position: absolute; left: 4px; top: 4px; width: var(--mp-cell); height: 28px; border-radius: 999px; pointer-events: none; background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 15%, var(--dsw-alias-bg-layer-1)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-button-info-fill) 32%, transparent), 0 2px 6px color-mix(in srgb, var(--dsw-alias-button-info-fill) 16%, transparent); transform: translateX(calc(var(--mp-idx, 0) * var(--mp-cell))); transition: transform .24s cubic-bezier(.25,.9,.3,1); }
+.mp-effort-option { position: relative; z-index: 1; width: var(--mp-cell); height: 28px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 11px; font-weight: 500; line-height: 28px; text-align: center; cursor: pointer; transition: color .16s ease; }
+@media (hover: hover) { .mp-effort-option:hover:not(:disabled) { color: var(--dsw-alias-label-primary); } }
+.mp-effort-option:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dsw-alias-button-info-fill) 55%, transparent); color: var(--dsw-alias-label-primary); }
+.mp-effort-option.current { color: var(--dsw-alias-label-primary); font-weight: 700; }
+.mp-effort-option:disabled { cursor: default; }
+.mp-effort-error { max-width: 320px; padding: 6px 10px; border-radius: 10px; font-size: 11px; line-height: 1.45; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, var(--dsw-alias-state-error-primary)); border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 26%, transparent); box-shadow: var(--dsw-elevation-panel); text-align: center; word-break: break-word; }
+@keyframes mpEffortPopIn { 0% { opacity: 0; transform: translateY(calc(-100% + 5px)) scale(.94); } 70% { opacity: 1; transform: translateY(calc(-100% - 1px)) scale(1.015); } 100% { opacity: 1; transform: translateY(-100%) scale(1); } }
+@keyframes mpEffortPopOut { from { opacity: 1; transform: translateY(-100%) scale(1); } to { opacity: 0; transform: translateY(calc(-100% + 4px)) scale(.94); } }
+
+/* ── Model modal enter/exit animation, same motion language as the rail ─── */
+.mp-overlay { animation: mpOverlayIn .2s ease both; }
+.mp-modal-frame { width: min(780px, calc(100vw - 32px)); height: min(548px, calc(100dvh - 80px)); min-height: 0; display: flex; animation: mpModalIn .25s cubic-bezier(.22,.9,.3,1) both; will-change: transform, opacity; }
+.mp-overlay--closing { animation: mpOverlayOut .16s ease both; pointer-events: none; }
+.mp-overlay--closing .mp-modal-frame { animation: mpModalOut .16s cubic-bezier(.4,0,.6,1) both; }
+.mp-modal { width: 100%; height: 100%; }
+.mp-modal--shake { animation: mpShake .3s ease; }
+@keyframes mpOverlayIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mpOverlayOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes mpModalIn { 0% { opacity: 0; transform: translateY(14px) scale(.955); } 72% { opacity: 1; transform: translateY(-2px) scale(1.008); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes mpModalOut { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(7px) scale(.97); } }
+@media (max-width: 680px) {
+  .mp-modal-frame { width: calc(100vw - 16px); height: min(78dvh, 620px); }
+  .mp-rail { width: 132px; }
+  .mp-prov-btn { padding-left: 7px; font-size: 12px; }
+  .mp-keys span:nth-child(n+3) { display: none; }
+}
+@media (max-width: 420px) {
+  .mp-effort-rail { --mp-cell: 38px; }
+  .mp-effort-option { font-size: 10px; }
+  .mp-combo { max-width: min(340px, 66vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-overlay, .mp-modal-frame, .mp-effort-pop, .mp-combo-chevron, .mp-effort-glider, .mp-combo { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+</style>
+</head>
+<body>
+<div class="pv-app">
+  <aside class="pv-sidebar">
+    <div class="pv-brand">
+      <div class="pv-logo">DSH</div>
+      <div class="pv-brand-name">DeepSeek Harness</div>
+      <div class="pv-brand-tag">示例预览</div>
+    </div>
+    <div class="pv-new">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      新会话
+    </div>
+    <div class="pv-nav-item">
+      <span class="pv-nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2"/></svg></span>
+      插件
+    </div>
+    <div class="pv-nav-item">
+      <span class="pv-nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+      更多
+    </div>
+    <div class="pv-section-title"><span>工作区 · 示例</span></div>
+    <div class="pv-ws-list">
+      <div class="pv-ws active">
+        <span class="pv-ws-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></span>
+        示例工作区
+      </div>
+      <div class="pv-sessions">
+        <div class="pv-session active">欢迎使用</div>
+        <div class="pv-session">界面预览</div>
+        <div class="pv-session">快速开始</div>
+      </div>
+      <div class="pv-ws">
+        <span class="pv-ws-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></span>
+        Playground
+      </div>
+      <div class="pv-ws">
+        <span class="pv-ws-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></span>
+        Sandbox
+      </div>
+    </div>
+    <div class="pv-profile">
+      <div class="pv-profile-avatar">P</div>
+      <div>
+        <div class="pv-profile-name">Preview Mode</div>
+        <div class="pv-profile-sub">示例数据 · 非真实账号</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="pv-main">
+    <header class="pv-header">
+      <div class="pv-title">示例工作区 <span class="pv-tag">界面预览</span></div>
+      <div class="pv-note"><span class="pv-note-dot"></span>示例预览 · 所有数据均为虚构</div>
+    </header>
+    <section class="pv-hero">
+      <div class="pv-hero-mark">
+        <span class="pv-hero-mark-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.7L12 3z"/></svg></span>
+        今天想构建什么？
+      </div>
+      <div class="pv-hero-sub">dsh-model-picker 界面预览 · 以下工作区、渠道、模型与档位均为虚构示例</div>
+      <div class="pv-cards">
+        <div class="pv-card">
+          <span class="pv-card-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+          <span class="pv-card-text">探索示例代码与文档</span>
+        </div>
+        <div class="pv-card">
+          <span class="pv-card-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 10l7-7 7 7"/></svg></span>
+          <span class="pv-card-text">构建示例应用或工具</span>
+        </div>
+        <div class="pv-card">
+          <span class="pv-card-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+          <span class="pv-card-text">打磨界面与体验细节</span>
+        </div>
+        <div class="pv-card">
+          <span class="pv-card-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v5c0 5.2-3.4 8.5-8 10-4.6-1.5-8-4.8-8-10V6l8-3z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <span class="pv-card-text">排查示例问题</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="pv-composer-wrap">
+      <div class="pv-composer">
+        <div class="pv-input"><span class="pv-caret"></span>描述你想构建的内容，/ 调用指令，@ 文件或对话</div>
+        <div class="pv-controls">
+          <div class="pv-left">
+            <span class="pv-plus"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+            <span class="pv-ctl">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l8 3v5c0 5.2-3.4 8.5-8 10-4.6-1.5-8-4.8-8-10V6l8-3z"/></svg>
+              示例权限
+              <span class="pv-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+            </span>
+            <span class="pv-ctl">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9L12 3z"/></svg>
+              示例专家
+              <span class="pv-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+            </span>
+            <span class="pv-ctl">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg>
+              示例模式
+            </span>
+          </div>
+          <div class="pv-right">
+            <div class="mp-toolbar">
+              <div class="mp-combo" id="pvCombo" data-model-picker-combo="" role="group" aria-label="模型与推理档位">
+                <button type="button" class="mp-combo-model" id="pvModelBtn" data-model-picker-trigger="" aria-label="选择模型: Acme AI / Aurora 2.5 Pro" aria-haspopup="dialog" aria-expanded="false" title="Acme AI / Aurora 2.5 Pro">
+                  <span class="mp-combo-model-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9L12 3z"/></svg></span>
+                  <span class="mp-combo-model-label">Aurora 2.5 Pro</span>
+                </button>
+                <span class="mp-combo-sep" aria-hidden="true">·</span>
+                <button type="button" class="mp-combo-effort" id="pvEffortBtn" data-model-picker-effort-trigger="" aria-label="推理档位: 最大推理" aria-haspopup="listbox" aria-expanded="false" title="推理档位 · 最大推理">
+                  <span class="mp-effort-glyph" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>
+                  <span class="mp-combo-effort-label">Max</span>
+                  <span class="mp-combo-chevron" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+                </button>
+              </div>
+            </div>
+            <button type="button" class="pv-send" aria-label="发送"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pv-footnote">界面预览 · 虚构示例数据，不含任何真实账号、项目路径或渠道配置</div>
+  </main>
+</div>
+
+<!-- Floating reasoning effort rail (fictional data: Low / Med / High / Max; Max selected) -->
+<div class="mp-effort-pop" id="pvEffortPop" data-model-picker-effort-pop="" role="presentation" hidden>
+  <div class="mp-effort-rail" role="listbox" aria-label="推理档位">
+    <span class="mp-effort-glider" aria-hidden="true" style="--mp-idx: 3"></span>
+    <button type="button" class="mp-effort-option" role="option" aria-selected="false" data-effort="low" title="低推理">Low</button>
+    <button type="button" class="mp-effort-option" role="option" aria-selected="false" data-effort="medium" title="中推理">Med</button>
+    <button type="button" class="mp-effort-option" role="option" aria-selected="false" data-effort="high" title="高推理">High</button>
+    <button type="button" class="mp-effort-option current" role="option" aria-selected="true" data-effort="max" title="最大推理">Max</button>
+  </div>
+</div>
+
+<!-- Model picker modal (same DOM and actual MODEL_PICKER_CSS as the plugin runtime) -->
+<div class="mp-overlay" id="pvOverlay" data-model-picker-overlay="" hidden>
+  <div class="mp-modal-frame" data-model-picker-modal-frame="">
+    <div class="mp-modal" role="dialog" aria-modal="true" aria-label="选择模型" data-model-picker-modal="">
+      <div class="mp-header">
+        <span class="mp-search-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+        <input class="mp-search-input" type="text" value="" readonly placeholder="搜索模型名称、ID 或渠道（空格分隔多关键词）…" aria-label="搜索模型名称、ID 或渠道（空格分隔多关键词）…">
+        <kbd class="mp-kbd-esc">Esc</kbd>
+        <button type="button" class="mp-icon-btn" id="pvCloseBtn" title="关闭 (Esc)" aria-label="关闭 (Esc)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="mp-body">
+        <aside class="mp-rail">
+          <div class="mp-rail-scroll">
+            <button type="button" class="mp-nav-item active" data-scope="all"><span class="mp-nav-icon"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="mp-nav-label">全部模型</span><span class="mp-count">18</span></button>
+            <button type="button" class="mp-nav-item" data-scope="fav"><span class="mp-nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></span><span class="mp-nav-label">收藏</span><span class="mp-count">2</span></button>
+            <button type="button" class="mp-nav-item" data-scope="recent"><span class="mp-nav-icon"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="mp-nav-label">最近使用</span><span class="mp-count">3</span></button>
+            <div class="mp-rail-section"><span>渠道</span><span>6</span></div>
+            <div class="mp-prov-row"><button type="button" class="mp-prov-btn active" data-scope="prov:acme-ai" title="Acme AI (acme-ai)"><span class="mp-prov-dot" title="当前模型所在渠道"></span><span class="mp-nav-label">Acme AI</span><span class="mp-prov-count">3</span></button><button type="button" class="mp-prov-hide" title="隐藏此渠道" aria-label="隐藏此渠道 Acme AI"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></div>
+            <div class="mp-prov-row"><button type="button" class="mp-prov-btn" data-scope="prov:northstar-labs" title="Northstar Labs (northstar-labs)"><span class="mp-nav-label">Northstar Labs</span><span class="mp-prov-count">3</span></button><button type="button" class="mp-prov-hide" title="隐藏此渠道" aria-label="隐藏此渠道 Northstar Labs"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></div>
+            <div class="mp-prov-row"><button type="button" class="mp-prov-btn" data-scope="prov:open-cloud" title="Open Cloud (open-cloud)"><span class="mp-nav-label">Open Cloud</span><span class="mp-prov-count">3</span></button><button type="button" class="mp-prov-hide" title="隐藏此渠道" aria-label="隐藏此渠道 Open Cloud"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></div>
+            <div class="mp-prov-row"><button type="button" class="mp-prov-btn" data-scope="prov:studio-models" title="Studio Models (studio-models)"><span class="mp-nav-label">Studio Models</span><span class="mp-prov-count">3</span></button><button type="button" class="mp-prov-hide" title="隐藏此渠道" aria-label="隐藏此渠道 Studio Models"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></div>
+            <div class="mp-prov-row"><button type="button" class="mp-prov-btn" data-scope="prov:local-lab" title="Local Lab (local-lab)"><span class="mp-nav-label">Local Lab</span><span class="mp-prov-count">3</span></button><button type="button" class="mp-prov-hide" title="隐藏此渠道" aria-label="隐藏此渠道 Local Lab"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></div>
+            <div class="mp-prov-row"><button type="button" class="mp-prov-btn" data-scope="prov:edge-router" title="Edge Router (edge-router)"><span class="mp-nav-label">Edge Router</span><span class="mp-prov-count">3</span></button><button type="button" class="mp-prov-hide" title="隐藏此渠道" aria-label="隐藏此渠道 Edge Router"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></div>
+          </div>
+          <div class="mp-rail-footer">
+            <button type="button" class="mp-hidden-toggle"><span style="display:flex"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg></span><span class="mp-nav-label">已隐藏渠道</span><span class="mp-count">0</span></button>
+          </div>
+        </aside>
+        <section class="mp-main">
+          <div class="mp-subbar">
+            <div class="mp-scope-title"><span>全部模型</span><span class="mp-scope-sub">18 个示例模型 · 6 个虚构渠道</span></div>
+          </div>
+          <div class="mp-list" role="listbox" aria-label="选择模型">
+            <!-- Row template repeated below: data-key, star, copy (name/current/badge/sub-line), static reasoning tag -->
+            <div class="mp-row active current" role="option" aria-selected="true" data-key="acme-ai::aurora-2.5-pro">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Aurora 2.5 Pro</span><span class="mp-check" title="当前使用"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="mp-current-tag">当前</span><span class="mp-badge">New</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Acme AI</span> · aurora-2.5-pro</div></div>
+              <span class="mp-reason-tag" title="推理"><span class="mp-effort-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>推理</span>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="northstar-labs::polaris-r1">
+              <button type="button" class="mp-star fav" title="取消收藏 (Ctrl+D)" aria-label="取消收藏" aria-pressed="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Polaris R1</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Northstar Labs</span> · polaris-r1</div></div>
+              <span class="mp-reason-tag" title="推理"><span class="mp-effort-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>推理</span>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="open-cloud::llama-exemplar-70b">
+              <button type="button" class="mp-star fav" title="取消收藏 (Ctrl+D)" aria-label="取消收藏" aria-pressed="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Llama Exemplar 70B</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Open Cloud</span> · llama-exemplar-70b</div></div>
+              <span class="mp-reason-tag" title="推理"><span class="mp-effort-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>推理</span>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="studio-models::canvas-pro">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Canvas Pro</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Studio Models</span> · canvas-pro</div></div>
+              <span class="mp-reason-tag" title="推理"><span class="mp-effort-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>推理</span>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="local-lab::local-coder-14b">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Local Coder 14B</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Local Lab</span> · local-coder-14b</div></div>
+              <span class="mp-reason-tag" title="推理"><span class="mp-effort-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>推理</span>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="edge-router::router-smart">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Router Smart</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Edge Router</span> · router-smart</div></div>
+              <span class="mp-reason-tag" title="推理"><span class="mp-effort-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>推理</span>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="acme-ai::aurora-2.5-flash">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Aurora 2.5 Flash</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Acme AI</span> · aurora-2.5-flash</div></div>
+              <span class="mp-reason-tag" title="推理"><span class="mp-effort-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>推理</span>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="acme-ai::aurora-coder">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Aurora Coder</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Acme AI</span> · aurora-coder</div></div>
+              <span class="mp-reason-tag" title="推理"><span class="mp-effort-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>推理</span>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="northstar-labs::polaris-mini">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Polaris Mini</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Northstar Labs</span> · polaris-mini</div></div>
+              <span class="mp-reason-tag" title="推理"><span class="mp-effort-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>推理</span>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="northstar-labs::polaris-vision">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Polaris Vision</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Northstar Labs</span> · polaris-vision</div></div>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="open-cloud::qwen-sample-32b">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Qwen Sample 32B</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Open Cloud</span> · qwen-sample-32b</div></div>
+              <span class="mp-reason-tag" title="推理"><span class="mp-effort-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>推理</span>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="open-cloud::mistral-demo-8b">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Mistral Demo 8B</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Open Cloud</span> · mistral-demo-8b</div></div>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="studio-models::canvas-sketch">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Canvas Sketch</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Studio Models</span> · canvas-sketch</div></div>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="studio-models::frame-motion">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Frame Motion</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Studio Models</span> · frame-motion</div></div>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="local-lab::local-chat-7b">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Local Chat 7B</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Local Lab</span> · local-chat-7b</div></div>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="local-lab::local-vision-3b">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Local Vision 3B</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Local Lab</span> · local-vision-3b</div></div>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="edge-router::router-fast">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Router Fast</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Edge Router</span> · router-fast</div></div>
+              <span class="mp-reason-tag" title="推理"><span class="mp-effort-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-4"/><path d="M12 18V9"/><path d="M19 18V4"/></svg></span>推理</span>
+            </div>
+            <div class="mp-row" role="option" aria-selected="false" data-key="edge-router::router-nano">
+              <button type="button" class="mp-star" title="收藏 (Ctrl+D)" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 2.95 5.98 6.6.96-4.78 4.65 1.13 6.58L12 17.58l-5.9 3.09 1.13-6.58L2.45 9.44l6.6-.96L12 2.5z"/></svg></button>
+              <div class="mp-copy"><div class="mp-name-line"><span class="mp-name">Router Nano</span></div><div class="mp-sub-line"><span class="mp-sub-prov">Edge Router</span> · router-nano</div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="mp-footer">
+        <span class="mp-footer-cur">当前：Acme AI / Aurora 2.5 Pro</span>
+        <span class="mp-keys"><span><kbd>↑↓</kbd>移动</span><span><kbd>↵</kbd>切换</span><span><kbd>Ctrl</kbd>+<kbd>D</kbd>收藏</span><span><kbd>Esc</kbd>关闭</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  if (params.get('theme') === 'dark') document.body.setAttribute('data-ds-dark-theme', '');
+  var state = params.get('state') || 'overview';
+  var combo = document.getElementById('pvCombo');
+  var modelBtn = document.getElementById('pvModelBtn');
+  var effortBtn = document.getElementById('pvEffortBtn');
+  var overlay = document.getElementById('pvOverlay');
+  var effortPop = document.getElementById('pvEffortPop');
+
+  function placeEffort() {
+    if (effortPop.hidden) return;
+    var r = effortBtn.getBoundingClientRect();
+    var oldVis = effortPop.style.visibility;
+    effortPop.style.visibility = 'hidden';
+    effortPop.style.left = '0px';
+    effortPop.style.top = '0px';
+    var pw = effortPop.offsetWidth || 200;
+    var margin = 8;
+    var left = Math.max(margin, Math.min(r.left + r.width / 2 - pw / 2, window.innerWidth - pw - margin));
+    effortPop.style.left = left + 'px';
+    effortPop.style.top = Math.max(margin, r.top - 4) + 'px';
+    effortPop.style.visibility = oldVis;
+  }
+
+  function showEffort() {
+    overlay.hidden = true;
+    combo.classList.add('open');
+    modelBtn.classList.remove('open');
+    modelBtn.setAttribute('aria-expanded', 'false');
+    effortBtn.classList.add('open');
+    effortBtn.setAttribute('aria-expanded', 'true');
+    effortPop.hidden = false;
+    effortPop.classList.remove('mp-effort-pop--closing');
+    requestAnimationFrame(placeEffort);
+  }
+
+  function hideEffort() {
+    effortPop.hidden = true;
+    effortBtn.classList.remove('open');
+    effortBtn.setAttribute('aria-expanded', 'false');
+    if (overlay.hidden) combo.classList.remove('open');
+  }
+
+  function showModal() {
+    effortPop.hidden = true;
+    effortBtn.classList.remove('open');
+    effortBtn.setAttribute('aria-expanded', 'false');
+    combo.classList.add('open');
+    modelBtn.classList.add('open');
+    modelBtn.setAttribute('aria-expanded', 'true');
+    overlay.hidden = false;
+    overlay.classList.remove('mp-overlay--closing');
+  }
+
+  function hideModal() {
+    overlay.hidden = true;
+    overlay.classList.remove('mp-overlay--closing');
+    modelBtn.classList.remove('open');
+    modelBtn.setAttribute('aria-expanded', 'false');
+    combo.classList.remove('open');
+  }
+
+  modelBtn.addEventListener('click', function () {
+    if (overlay.hidden) showModal(); else hideModal();
+  });
+  effortBtn.addEventListener('click', function () {
+    if (effortPop.hidden) showEffort(); else hideEffort();
+  });
+  document.getElementById('pvCloseBtn').addEventListener('click', hideModal);
+  document.querySelectorAll('.mp-overlay').forEach(function (el) {
+    el.addEventListener('mousedown', function (e) { if (e.target === el) hideModal(); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!effortPop.hidden) hideEffort();
+    else if (!overlay.hidden) hideModal();
+  });
+  window.addEventListener('resize', placeEffort);
+
+  if (state === 'effort') {
+    showEffort();
+    setTimeout(placeEffort, 60);
+  } else if (state === 'modal') {
+    showModal();
+  }
+})();
+</script>
+</body>
+</html>

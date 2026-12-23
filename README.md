@@ -6,9 +6,28 @@
 
 当你配置了十几个 Provider、几十个模型时，原生的二级菜单和带推广/广告位、测速延迟的第三方选择器都会变得很笨重。`dsh-model-picker` 只专注一件事：**让你在三秒内找到并切换想用的模型和推理档位**。
 
+## 界面预览
+
+> 以下截图均由本仓库的 [`docs/preview.html`](docs/preview.html) 使用**实际插件 CSS + 虚构示例数据**独立渲染（供应商、模型、工作区、账号均为虚构，如 `Acme AI` / `Aurora 2.5 Pro` / `Preview Mode`），**不是真实 DSH 会话截图**，不含任何个人账号、项目名称、本机路径或真实渠道配置。你也可以在浏览器打开该页面，通过 `?theme=light|dark&state=overview|effort|modal` 交互/复现。
+
+| 统一胶囊（浅色） | 推理档位轨道（浅色） | 模型选择弹窗（浅色） |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/app-light-overview.png" width="420" alt="应用截图：统一胶囊（浅色）"> | <img src="docs/screenshots/app-light-effort-rail.png" width="420" alt="应用截图：推理档位轨道（浅色）"> | <img src="docs/screenshots/app-light-model-modal.png" width="420" alt="应用截图：模型选择弹窗（浅色）"> |
+| <img src="docs/screenshots/app-dark-overview.png" width="420" alt="应用截图：统一胶囊（深色）"> | <img src="docs/screenshots/app-dark-effort-rail.png" width="420" alt="应用截图：推理档位轨道（深色）"> | <img src="docs/screenshots/app-dark-model-modal.png" width="420" alt="应用截图：模型选择弹窗（深色）"> |
+
+**界面近景（2× 渲染裁剪）**
+
+| 统一胶囊 · 浅色 | 统一胶囊 · 深色 |
+| :---: | :---: |
+| <img src="docs/screenshots/ui-capsule-light.png" width="380" alt="界面截图：统一胶囊（浅色）"> | <img src="docs/screenshots/ui-capsule-dark.png" width="380" alt="界面截图：统一胶囊（深色）"> |
+| **推理轨道 · 浅色** | **推理轨道 · 深色** |
+| <img src="docs/screenshots/ui-effort-rail-light.png" width="380" alt="界面截图：推理档位轨道（浅色）"> | <img src="docs/screenshots/ui-effort-rail-dark.png" width="380" alt="界面截图：推理档位轨道（深色）"> |
+| **模型弹窗 · 浅色** | **模型弹窗 · 深色** |
+| <img src="docs/screenshots/ui-model-modal-light.png" width="380" alt="界面截图：模型选择弹窗（浅色）"> | <img src="docs/screenshots/ui-model-modal-dark.png" width="380" alt="界面截图：模型选择弹窗（深色）"> |
+
 ## 特性
 
-- **统一「模型 · 档位」胶囊**：模型与推理档位合并成输入框右侧的单一胶囊，如 `DeepSeek V4.1 Flash (latest) · ▥ Max ⌄`，整颗胶囊最多 360px 宽，长模型名自动省略。**点左区（模型名）选模型，点右区（档位）切推理**，视觉统一、占地更省。
+- **统一「模型 · 档位」胶囊**：模型与推理档位合并成输入框右侧的单一胶囊，如 `模型名 · ▥ Max ⌄`（见下方虚构示例截图中的 `Aurora 2.5 Pro · ▥ Max ⌄`），整颗胶囊最多 360px 宽，长模型名自动省略。**点左区（模型名）选模型，点右区（档位）切推理**，视觉统一、占地更省。
 - **双栏 Spotlight 模型面板（带平滑展开/收起动效）**：只在点击左区切换模型时出现。左侧是渠道栏（全部模型 / 收藏 / 最近使用 / 各 Provider 及其模型数），右侧是模型列表；模型行右侧仅用静态「推理」小标签标明支持推理的模型，不塞交互按钮。弹窗展开时淡入、上浮并轻微回弹，收起时缩放淡出，动效节奏与推理轨道一致。
 - **推理档位悬浮胶囊轨道**：点击统一胶囊右区后，轨道紧贴胶囊上方 4px 处展开（如 `Low · High · Max`），带轻微回弹的展开与收起动画；鼠标点选或 `←` / `→` 切换，滑块平滑移动。**不会弹出模型面板、没有遮罩、没有黑色提示条**；切换中胶囊显示旋转指示，成功后胶囊轻弹反馈，失败时在轨道内红色内联报错并回退。
 - **多关键词跨渠道搜索**：输入 `claude opus` 或 `deepseek v4`（空格分隔多个关键词），自动跨所有未隐藏渠道匹配模型名称、模型 ID 和渠道名称。在渠道内搜索时也可勾选「仅本渠道」。

@@ -6,9 +6,28 @@ A **clean, ad-free, Spotlight-style model picker** for [DeepSeek Harness](https:
 
 When you have a dozen providers and dozens of models configured, nested dropdown menus and ad-heavy or benchmark-laden pickers get in the way. `dsh-model-picker` does one thing well: **switch models and reasoning effort in three seconds.**
 
+## Preview
+
+> All screenshots below are freshly rendered from [`docs/preview.html`](docs/preview.html) in this repository using the **actual shipped plugin CSS with fictional sample data** (providers, models, workspaces and account labels are invented — `Acme AI`, `Aurora 2.5 Pro`, `Preview Mode`, etc.). They are **not captures of a real DSH session** and contain no real account, workspace/project names, local paths, or provider configuration. Open the preview in a browser and use `?theme=light|dark&state=overview|effort|modal` to reproduce.
+
+| Unified capsule (light) | Effort rail (light) | Model picker modal (light) |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/app-light-overview.png" width="420" alt="App screenshot: unified capsule (light)"> | <img src="docs/screenshots/app-light-effort-rail.png" width="420" alt="App screenshot: reasoning effort rail (light)"> | <img src="docs/screenshots/app-light-model-modal.png" width="420" alt="App screenshot: model picker modal (light)"> |
+| <img src="docs/screenshots/app-dark-overview.png" width="420" alt="App screenshot: unified capsule (dark)"> | <img src="docs/screenshots/app-dark-effort-rail.png" width="420" alt="App screenshot: reasoning effort rail (dark)"> | <img src="docs/screenshots/app-dark-model-modal.png" width="420" alt="App screenshot: model picker modal (dark)"> |
+
+**UI close-ups (2× captures cropped)**
+
+| Unified capsule · light | Unified capsule · dark |
+| :---: | :---: |
+| <img src="docs/screenshots/ui-capsule-light.png" width="380" alt="UI screenshot: unified capsule (light)"> | <img src="docs/screenshots/ui-capsule-dark.png" width="380" alt="UI screenshot: unified capsule (dark)"> |
+| **Effort rail · light** | **Effort rail · dark** |
+| <img src="docs/screenshots/ui-effort-rail-light.png" width="380" alt="UI screenshot: effort rail (light)"> | <img src="docs/screenshots/ui-effort-rail-dark.png" width="380" alt="UI screenshot: effort rail (dark)"> |
+| **Model modal · light** | **Model modal · dark** |
+| <img src="docs/screenshots/ui-model-modal-light.png" width="380" alt="UI screenshot: model picker modal (light)"> | <img src="docs/screenshots/ui-model-modal-dark.png" width="380" alt="UI screenshot: model picker modal (dark)"> |
+
 ## Features
 
-- **Unified "Model · Effort" capsule**: model and reasoning effort live inside one capsule beside the composer, e.g. `DeepSeek V4.1 Flash (latest) · ▥ Max ⌄`, capped at 360px wide with ellipsis for long model names. **Click the left zone (model name) for models, click the right zone (effort) for reasoning effort** — one consistent look, less width.
+- **Unified "Model · Effort" capsule**: model and reasoning effort live inside one capsule beside the composer, e.g. `model-name · ▥ Max ⌄` (shown as the fictional `Aurora 2.5 Pro · ▥ Max ⌄` in the sample screenshots below), capped at 360px wide with ellipsis for long model names. **Click the left zone (model name) for models, click the right zone (effort) for reasoning effort** — one consistent look, less width.
 - **Two-pane Spotlight model modal with smooth open/close motion**: appears only when clicking the capsule's left zone. Left rail for All models / Favorites / Recent / Providers (with counts); right pane for model rows. Rows only show a quiet static "Reasoning" tag — no interactive effort buttons inside. The modal fades/slides/scales in with a subtle settle and fades/scales out on close, matching the effort rail's motion language.
 - **Floating reasoning-effort rail**: clicking the right zone opens a compact pill rail 4px above the unified capsule (e.g. `Low · High · Max`), with a subtle spring-in and fade-out; choose by click or `←` / `→`, with a sliding glider. No model modal, no backdrop, no black toasts. A spinner shows in the capsule while saving, a soft pulse confirms success, and errors appear inline in the rail then revert.
 - **Multi-keyword cross-provider search**: type `claude opus` or `deepseek v4` (space-separated tokens) to match model name, model ID, and provider name/ID across all non-hidden providers. An optional "This provider only" checkbox narrows search when inside a provider tab.
