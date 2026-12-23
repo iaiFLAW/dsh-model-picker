@@ -1,0 +1,130 @@
+# dsh-model-picker 需求规格书（v1.0 定稿）
+
+> 状态：需求已确认，进入阶段 2（UI 原型确认）。
+> 包名：`dsh-model-picker` ｜ 许可：MIT ｜ 目标运行环境：DSH `0.3.x`（Web / Desktop 客户端）
+
+## 1. 背景与问题定义
+
+当前使用的第三方插件 `dsh-model-master`（v1.1.2，已停止维护）与 DSH 原生模型选择器都存在明显痛点：
+
+### 1.1 老第三方插件的问题（基于源码核实）
+
+- **界面臃肿、广告贴片**：弹窗头部堆叠「检查更新、TOP100、主题、ZH、清除测速、ESC」等大量按钮；内嵌原作者头像 + 「点个 ★」求星卡片、B 站个人空间链接、其他插件互推链接、特效滑块等非核心负担。
+- **接管方式脆弱**：既用 `capture` 阶段全局 DOM 点击拦截 + `__reactFiber$` 内部属性嗅探劫持原生按钮，又在 `conversation.input.right` 和 `conversation.input.model` 重复注册，未使用官方槽位优先级机制。
+- **状态与重试混乱**：自带乐观覆盖状态、多层 fallback 重试（props.select → modelDirectories → remote.session.selectModel）及自行拉取的后端兜底目录，容易与真实会话投影不同步。
+- **外部数据依赖重**：TOP100 依赖抓取 OpenRouter / Artificial Analysis / Design Arena 榜单并定时同步。
+
+### 1.2 DSH 原生模型选择器的不足
+
+- 原生组件采用「根菜单 → 模型子菜单 → 推理档位」的钻取式交互，选一个模型并指定档位要点多次。
+- 缺少收藏置顶、最近使用、隐藏闲置供应商等面对「多渠道、多模型」场景的收敛手段。
+
+## 2. 产品定位与边界（已与用户确认）
+
+### 2.1 一句话定位
+
+> **只做选模型**：干净、无广告、零重绘内耗，3 秒在十几个渠道、上百个模型中找到并切换目标。
+
+### 2.2 用户已拍板的四项决策
+
+| 决策项 | 结论 |
+| --- | --- |
+| 测速功能 | **彻底砍掉**。不做单模型测速、批量测速、TTFT/TPS 展示、按速度排序，也不需要任何 Host 侧 LLM 调用或测速路由。 |
+| UI 大方向 | **方向 A：Spotlight 居中弹窗 + 左栏渠道列表 + 右侧模型列表**（不做横向挤压滚动的渠道标签页，不做钻取二级菜单）。 |
+| 首版 P0 功能 | 核心切换 + 搜索 + **隐藏不常用供应商** + **面板内直接切推理档位** + **收藏星标与最近使用**。 |
+| 全局快捷键唤起 | **不纳入首版 P0**（弹窗内完整键盘导航保留；不抢占系统/编辑器快捷键）。 |
+| 插件包名 | `dsh-model-picker` |
+
+### 2.3 非目标（明确不做）
+
+- ❌ 测速 / 延迟 / 吞吐排行、跑分 TOP100 外部榜单抓取。
+- ❌ 作者头像、求星卡片、社交链接、插件互推、检查更新轮询、任何遥测。
+- ❌ 推理档位特效滑块、粒子动画、独立皮肤中心（严格跟随 DSH 原生 `--dsw-*` 主题变量，支持明/暗主题）。
+- ❌ 全局 capture 点击劫持、`__reactFiber$` 嗅探、多路径 select fallback。
+- ❌ 读取或存储 API Key、读取私网端点配置（不接触 `llm-pi-ai` 配置原文，只消费官方目录快照）。
+- 多语言：仅简体中文 + English（通过 DSH `locale` 服务注册词条并跟随界面语言）。
+
+## 3. 技术方案（可行性已验证）
+
+| 维度 | 方案 | 已核实依据 |
+| --- | --- | --- |
+| 接管位置 | 只注册 `conversation.input.model` 单一槽位，**`priority: -1`** | `SlotCore` 对 `single` 槽位按 priority 升序取最小者渲染；官方 `ModelSelect` 默认 `priority: 0`。声明同名 `children`（`.label` / `.options` / `.pane`）保证子槽位不丢。不碰 `conversation.input.right`。**绝不禁用 `@deepseek-ai/dsh-client-ui-model-selection` 包本身**（它的 `apply` 还提供 `ModelDirectoryResolver` 目录同步服务与 `/model` 斜杠命令，保留它可让 `/model` 原生命令零成本继续可用）。 |
+| 打包形态 | **纯客户端插件 + 极简 Host 空壳**（或仅声明 entry 的 Host `index.js`），`window.__ModuleLoader__.load` 原生工厂函数，零构建工具、纯 `React.createElement` | 与 `dsh-nanogpt-quota` 相同的已验证结构；`package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`），`cordis.patch.yml` 仅一条 `insert`（`id: model-picker`, `name: dsh-model-picker`）。安装即生效，无需 esbuild/vite。 |
+| 模型目录 | 直接使用槽位注入的 `directory` store（`subscribe` / `getSnapshot`）、`load()`、`select(selection)`、`available` | 官方 `ModelDirectoryResolver` 已自动监听 `llm/adapters-updated`、`models-updated`、`settings/document-updated`、`credentials/*` 事件，切换时底层调用正确的 `remote.session.selectModel` 或 `subagents.selectModelByUser` 并同步会话投影。 |
+| Props 对齐 | 接收 `{ locked, available, directory, load, select, resolveText, t }`（子槽位用 `renderSlot` 渲染） | 与官方 `ModelSelect` 入参完全一致，保证「保持屏幕常亮/移动设备标签」等外层 wrapper 传入的 `locked` 生效。 |
+| 触发器胶囊 | 模型显示名 + 当前推理档位短标签 + `pending` 呼吸点 + 下拉箭头；28px 高，复用官方 CSS 变量（`--dsh-composer-model-text-display` 等紧凑模式兼容） | 不硬编码模型名，从 `state.current` 与 `state.groups` 解析友好名。 |
+| 弹窗挂载 | 组件内 Portal 到 `document.body`（优先使用宿主传入的 `useDocumentPortal` 若有），遮罩点击 / `Esc` 关闭并归还焦点到触发器 | 避免被 docked composer 的 `overflow` 裁剪。 |
+| 状态真实性 | 完全消费 `directory` 快照的 `current`、`pending`、`status`、`routable`；`select()` 返回 `{ ok: false, error }` 时展示真实错误（如 `session/writer-held` → 当前会话被占用） | 不做假成功乐观覆盖；成功后立即更新最近使用并关闭面板。 |
+| 偏好持久化 | `localStorage` 单 key：`dsh-model-picker:prefs:v1`（`favorites: string[]`、`recents: {key, at}[]`、`hiddenProviders: string[]`、`lastEffortByModel: Record<string,string>`） | key 格式 `${provider}::${model}`。仅存偏好，无敏感信息；存储损坏时安全降级为空偏好。 |
+
+## 4. 功能需求（P0 详细定义）
+
+### 4.1 输入框触发胶囊
+- 显示当前模型名（`model.name || model.id`）与当前生效推理档位（`current.reasoningEffort ?? reasoning.defaultEffort` 对应名称，若无档位信息则不显示档位段）。
+- `state.pending` 非空时显示轻量加载点并禁止重复弹出/选择；`locked` 或 `available === false` 时禁用点击并显示原生提示。
+
+### 4.2 Spotlight 主面板（方向 A）
+- **尺寸**：宽 `min(780px, calc(100vw - 32px))`，高 `min(540px, calc(100dvh - 64px))`，垂直居中略偏上（top ≈ 14vh）。
+- **顶部搜索栏**：
+  - 放大镜图标 + 大号输入框（自动聚焦）+ 一键清空按钮（有关键词时）+ `Esc` 关闭按钮。
+  - 搜索范围：模型 `name`、模型 `id`、渠道 `name`、渠道 `id`；不区分大小写；支持**空格分隔多关键词**（如 `kimi max`、`claude sonnet` 需全部命中）。
+  - 搜索时默认跨**所有未隐藏渠道**检索（即使当前左栏选中了某渠道，也可提供「仅在当前渠道搜索」的轻量开关，默认全局搜索更直觉——原型中演示默认行为）。
+
+### 4.3 左侧栏（宽 196px）
+- 三个固定视图：
+  - **全部模型**（右侧显示未隐藏模型总数）
+  - **收藏**（星标数）
+  - **最近使用**（最多 10 个，按最近成功切换排序；空时显示占位说明）
+- 分隔标签「渠道」+ 各渠道行：
+  - 显示渠道名 + 模型数 + 当前模型所在渠道的圆点标记。
+  - 点击切换右侧为该渠道模型列表（再点或点「全部模型」返回全部）。
+  - 鼠标悬停（或键盘聚焦）显示「隐藏此渠道」小眼睛图标，点击即隐藏；当前渠道若正在被使用也可隐藏（仅影响浏览过滤，不影响已选模型运行），并给出轻提示。
+- 左栏底部：**「已隐藏渠道 (N)」**折叠栏：
+  - 展开后列出已隐藏渠道，点击某行即恢复显示（或悬停点恢复图标）。
+  - 提供「全部恢复」小按钮（N>0 时）。
+
+### 4.4 右侧模型列表
+- 行结构（单行高 46–52px，一屏可见约 8–9 行）：
+  - 星标按钮：点击切换收藏（空心星 ↔ 实心琥珀星），不触发模型切换。
+  - 主信息：模型显示名（15px/13px 主色）+ 官方 `badge`（若有）+ 当前模型勾选图标。
+  - 次信息：等宽小字 `model.id`（若与 name 不同）或渠道名。
+  - **行内推理档位控件**（仅当 `model.reasoning.efforts.length > 0`）：
+    - 紧凑胶囊组（如 `Low` `Med` `High` `Max`，过长名称用短映射或截断并 `title` 显示全名）。
+    - 当前已生效档位高亮；点击任一非当前档位胶囊 = **直接以该档位切换到该模型**（若已是当前模型，则仅切档位，面板保持打开或按设置关闭——原型演示：仅切档位时立即生效并关闭或保持轻反馈，具体手感在原型确认）。
+    - 模型不支持推理时不显示档位胶囊，只显示可切换行。
+- 默认排序：
+  - 「全部模型」空搜索时：当前使用模型置顶（或标记）→ 收藏模型 → 最近使用 → 按渠道自然顺序；有搜索词时按匹配相关度（名称前缀 > 名称子串 > ID 子串 > 渠道名匹配）排列。
+- 当前模型若 `routable === false`（渠道缺 Key 等），行内/顶部给出轻量警示提示但不阻塞查看。
+- 加载/错误态：`status === 'loading'` 且空列表时显示骨架/提示；`failures` 非空时在顶部显示可折叠的「部分渠道加载失败」提示与「重试」按钮（调用 `load()`），不遮挡已可用模型。
+
+### 4.5 键盘交互（面板内）
+- `↑` / `↓`：在可见模型行间移动高亮（自动滚入视野）；左栏焦点态支持方向键切换视图/渠道。
+- `Enter`：切换到当前高亮模型（使用其默认/记忆档位）。
+- `Ctrl/Cmd + D` 或行内星标按钮：切换当前高亮行收藏状态。
+- `Esc`：先清空非空搜索词（可选，或直接关闭——原型默认直接关闭，避免多按一次），关闭并焦点回到胶囊。
+- 输入框获得焦点时不拦截普通字符输入。
+
+### 4.6 切换反馈
+- 调用 `select({ provider, model, reasoningEffort? })`（仅当指定档位时带 `reasoningEffort`）。
+- 返回 `{ ok: false }` 或抛错：面板保持打开，顶部内联错误条展示 `error.message`（`session/writer-held` 使用本地化「会话被占用」文案），支持「重试」。
+- 成功：写入 `recents` 与 `lastEffortByModel`，关闭面板，触发器立即反映新模型（来自官方 `state.current`）。
+
+## 5. 视觉规范
+
+- 全部颜色、圆角、阴影、字号使用 DSH `--dsw-alias-*` / `--dsw-static-*` / `--dsw-radius-*` / `--dsw-elevation-prominent` 变量，自动适配 `body[data-ds-dark-theme]` 深色模式。
+- 圆角：弹窗 `16px`（`--dsw-radius-lg`）、模型行与输入框 `10–12px`、小胶囊 `6–8px`。
+- 无外部字体/图片请求，无 Emoji 堆叠（用简洁内联 SVG 图标：放大镜、星、勾选、眼睛、关闭、警告、箭头）。
+
+## 6. 开源与隐私安全规范（GitHub 就绪）
+
+1. 仓库代码、测试、文档、注释、示例截图**零个人路径**（不出现 `C:\Users\...`、本机盘符绝对路径、私网 IP 如 `192.168.*`/`127.0.0.1:自定义端口`）、**零 Token/Key/Cookie/QQ 号**、**零个人社交账号链接**。
+2. README 安装路径统一写 `<你的插件目录>` / `link:../dsh-model-picker` 通用相对写法；截图与原型全部使用虚构/公开通用模型与供应商名（如 `OpenAI`、`Anthropic`、`DeepSeek`、`OpenRouter`、`Local Lab` 等 12 个渠道与公开模型名）。
+3. 附带 `scripts/check-privacy.mjs`（或单测内断言）在提交前扫描隐私正则与敏感词，以及 Node 内置 `node:test` 单元测试覆盖过滤/排序/搜索/偏好逻辑。
+4. 安装文档明确提示：**同时只启用一个 `conversation.input.model` 替换插件**（使用本插件请在 profile 中移除或停用 `dsh-model-master`）。
+
+## 7. 里程碑
+
+1. **阶段 1（已完成）**：需求定稿（本文档）。
+2. **阶段 2（当前）**：交付 `docs/prototype.html`（可交互原型，含明/暗主题切换、隐藏/恢复渠道、收藏、最近、行内推理档位、模拟失败反馈），用户确认布局与交互细节。
+3. **阶段 3（开发）**：实现插件包 → 在本机 profile 中停用 `dsh-model-master`、以 `link:` 挂载 `dsh-model-picker` → 实测验证并截图。
+4. **阶段 4（开源准备）**：`README.md`（中英）+ `LICENSE` (MIT) + 隐私扫描 + 干净 git 初始提交（是否推送到 GitHub 由用户决定并提供账号/授权）。

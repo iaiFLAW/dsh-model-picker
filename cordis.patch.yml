@@ -1,0 +1,5 @@
+# Bundle layer for dsh-model-picker.
+# One minimal Host row; the browser half is loaded via `dsh.client` in package.json.
+- insert:
+    - id: model-picker
+      name: dsh-model-picker
