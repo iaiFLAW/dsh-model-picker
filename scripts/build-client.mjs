@@ -224,7 +224,7 @@ console.log(`Built client.js (${bundle.length} bytes)`)
 // Emit standalone locale JSONs for DSH plugin detail page metadata.
 fs.mkdirSync(path.join(root, 'locale'), { recursive: true })
 const meta = {
-  zh: { title: '模型选择器（清爽无广告）', description: '替代原生模型选择器的纯净面板：单一「模型 · 档位」胶囊（左侧选模型、右侧切推理）、渠道栏、收藏与最近使用、渠道隐藏，带平滑展开/收起动效，零广告零遥测。' },
+  zh: { title: '模型选择器', description: '替代原生模型选择器的纯净面板：单一「模型 · 档位」胶囊（左侧选模型、右侧切推理）、渠道栏、收藏与最近使用、渠道隐藏，带平滑展开/收起动效，零广告零遥测。' },
   en: { title: 'Model Picker', description: 'A clean, ad-free Spotlight model picker for DeepSeek Harness: one compact Model · Effort capsule (click left for models, right for effort), provider rail, favorites, recents and provider hiding, with smooth open and close motion.' },
 }
 for (const lang of ['zh', 'en']) {
