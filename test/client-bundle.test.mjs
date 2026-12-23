@@ -908,7 +908,7 @@ test('CSS: provider hover/focus hide no overlap; unified capsule + motion keyfra
   assert.doesNotMatch(css, /\.mp-effort-capsule\b/)
   assert.doesNotMatch(css, /\.mp-trigger\s*\{/)
   // Unified capsule CSS.
-  assert.match(css, /\.mp-combo\s*\{[^}]*max-width:\s*min\(360px, 60vw\)/)
+  assert.match(css, /\.mp-combo\s*\{[^}]*max-width:\s*min\(360px, 60vw, calc\(100cqw - 48px\)\)/)
   assert.match(css, /\.mp-combo-model\s*\{/)
   assert.match(css, /\.mp-combo-effort\s*\{/)
   assert.match(css, /\.mp-combo-sep\s*\{/)
@@ -927,5 +927,65 @@ test('CSS: provider hover/focus hide no overlap; unified capsule + motion keyfra
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
   // Mobile narrow layout rules: compact modal frame, rail, keys and capsule.
   assert.match(css, /@media \(max-width: 680px\) \{[\s\S]*?\.mp-modal-frame \{ width: calc\(100vw - 16px\); height: min\(78dvh, 620px\); \}[\s\S]*?\.mp-rail \{ width: 132px; \}[\s\S]*?\.mp-prov-btn \{ padding-left: 7px; font-size: 12px; \}[\s\S]*?\.mp-keys span:nth-child\(n\+3\) \{ display: none; \}/)
-  assert.match(css, /@media \(max-width: 420px\) \{[\s\S]*?\.mp-effort-rail \{ --mp-cell: 38px; \}[\s\S]*?\.mp-combo \{ max-width: min\(340px, 66vw\); \}/)
+  assert.match(css, /@media \(max-width: 420px\) \{[\s\S]*?\.mp-effort-rail \{ --mp-cell: 38px; \}[\s\S]*?\.mp-effort-option \{ font-size: 10px; \}[\s\S]*?\.mp-combo \{ max-width: min\(340px, 66vw, calc\(100cqw - 48px\)\); \}/)
+})
+
+test('compact-mode fix: model name stays visible even when DSH sets data-model-compact; preview CSS stays in sync', () => {
+  const match = clientSource.match(/const MODEL_PICKER_CSS = (".*")\n/)
+  assert.ok(match)
+  const css = JSON.parse(match[1])
+  const previewHtml = fs.readFileSync(path.join(root, 'docs/preview.html'), 'utf8')
+  const buildTemplate = fs.readFileSync(path.join(root, 'scripts/build-client.mjs'), 'utf8')
+  // The host's compact variables are allowed to turn the official trigger into
+  // an icon-only control, but never this pill: its label stays displayed and
+  // truncates with ellipsis; its decorative icon stays hidden.
+  const labelRule = css.match(/\.mp-combo-model-label \{[^}]*\}/)?.[0]
+  const iconRule = css.match(/\.mp-combo-model-icon \{[^}]*\}/)?.[0]
+  assert.equal(labelRule, '.mp-combo-model-label { display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }')
+  assert.equal(iconRule, '.mp-combo-model-icon { display: none; flex: none; }')
+  assert.doesNotMatch(css, /--dsh-composer-model-(?:text|icon)-display/)
+  assert.doesNotMatch(previewHtml, /--dsh-composer-model-(?:text|icon)-display/)
+  assert.doesNotMatch(buildTemplate, /--dsh-composer-model-(?:text|icon)-display/)
+  // Plugin-owned container-query tiers: shrink the pill before wrapping, with
+  // a readable-name floor; never use the host's compact attribute to hide text.
+  const comboRule = css.match(/\.mp-combo \{ display: inline-flex;[^}]*\}/)?.[0]
+  assert.ok(comboRule)
+  assert.ok(previewHtml.includes(comboRule), 'preview copies the current .mp-combo rule')
+  assert.ok(previewHtml.includes(labelRule), 'preview copies the visible-label rule')
+  assert.ok(previewHtml.includes(iconRule), 'preview copies the hidden-icon rule')
+  assert.match(css, /@container \(min-width: 588px\) \{[\s\S]*?\.mp-combo \{ max-width: min\(360px, 60vw, max\(182px, calc\(100cqw - 406px\)\)\); \}/)
+  assert.match(css, /@container \(min-width: 446px\) and \(max-width: 460px\) \{[\s\S]*?\.mp-combo \{ max-width: clamp\(182px, calc\(100cqw - 264px\), 196px\); \}/)
+  const extractBands = text => {
+    const start = text.indexOf('@container (min-width: 588px)')
+    const end = text.indexOf('@media (prefers-reduced-motion', start)
+    return start >= 0 && end > start ? text.slice(start, end).trim() : ''
+  }
+  assert.ok(extractBands(css), 'bundle carries the plugin responsive bands')
+  assert.equal(extractBands(previewHtml), extractBands(css), 'preview and bundle use identical responsive bands')
+  assert.match(previewHtml, /\.pv-controls \{[^}]*flex-wrap: wrap;[^}]*container-type: inline-size;[^}]*\}/)
+  assert.match(previewHtml, /\.pv-right \{[^}]*flex: none;[^}]*margin-left: auto;[^}]*\}/)
+  // The icon remains in the DOM as an aria-hidden decoration only; CSS owns its display.
+  const env = setupBundle({ locked: true })
+  const tree = env.render()
+  const trigger = findAll(tree, isModelTrigger)[0]
+  const label = findAll(tree, n => n.props?.className === 'mp-combo-model-label')[0]
+  const icon = findAll(tree, n => n.props?.className === 'mp-combo-model-icon')[0]
+  assert.ok(trigger && label && icon)
+  assert.equal(textOf(label), 'Kimi K3')
+  assert.equal(icon.props['aria-hidden'], 'true')
+  assert.equal(trigger.props.disabled, true, 'locked/generating state disables controls without removing the model name')
+  assert.equal(textOf(label), 'Kimi K3')
+  // Long model names are still rendered in full in the DOM; CSS ellipsis and
+  // title/aria-label keep them identifiable in a narrow container.
+  const longName = 'Very Long Provider Model Name With Reasoning 2026 Preview (latest)'
+  const longEnv = setupBundle()
+  longEnv.snap.groups = longEnv.snap.groups.map((g, gi) => (gi === 0
+    ? { ...g, models: g.models.map((mModel, mi) => (mi === 0 ? { ...mModel, name: longName } : mModel)) }
+    : g))
+  const longTree = longEnv.render()
+  const longTrigger = findAll(longTree, isModelTrigger)[0]
+  const longLabel = findAll(longTree, n => n.props?.className === 'mp-combo-model-label')[0]
+  assert.equal(textOf(longLabel), longName)
+  assert.ok(String(longTrigger.props.title).includes(longName))
+  assert.ok(String(longTrigger.props['aria-label']).includes(longName))
 })

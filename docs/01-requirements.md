@@ -1,6 +1,6 @@
 # dsh-model-picker 需求规格书（v1.2 紧凑胶囊与动效定稿）
 
-> 状态：已完成开发、实机验证、v0.1.1 开源发布质量加固与 v0.1.2 作用域 npm 包分发；v1.1 将推理档位移出模型弹窗，v1.2 进一步把「模型胶囊 + 推理胶囊」合并为单一「模型 · 档位 ⌄」胶囊（左区选模型、右区切档位），为模型弹窗补齐与推理轨道一致的平滑展开/收起动效；v0.1.1 加固并发偏好合并、隐私门禁、依赖缺失降级、CI 与打包检查（第 10 节）；v0.1.2 改用唯一作用域包名 `@iaiflaw/dsh-model-picker` 发布 npm（第 11 节）。本文件顶部及第 8–11 节优先于旧版交互描述。
+> 状态：已完成开发、实机验证、v0.1.1 开源发布质量加固、v0.1.2 作用域 npm 包分发与 v0.1.3 紧凑模式模型名修复；v1.1 将推理档位移出模型弹窗，v1.2 进一步把「模型胶囊 + 推理胶囊」合并为单一「模型 · 档位 ⌄」胶囊（左区选模型、右区切档位），为模型弹窗补齐与推理轨道一致的平滑展开/收起动效；v0.1.1 加固并发偏好合并、隐私门禁、依赖缺失降级、CI 与打包检查（第 10 节）；v0.1.2 改用唯一作用域包名 `@iaiflaw/dsh-model-picker` 发布 npm（第 11 节）；v0.1.3 修复 DSH `data-model-compact` 导致窄窗口模型名消失、加入插件自有容器查询分级并验证真实 DSH 窄窗口/长模型名/无档位/亮暗主题（第 12 节）。本文件顶部及第 8–12 节优先于旧版交互描述。
 > 包名：`dsh-model-picker` ｜ 许可：MIT ｜ 目标运行环境：DSH `0.3.x`（Web / Desktop 客户端）
 
 ## 1. 背景与问题定义
@@ -33,7 +33,7 @@
 | UI 大方向 | **方向 A：Spotlight 居中弹窗 + 左栏渠道列表 + 右侧模型列表**（不做横向挤压滚动的渠道标签页，不做钻取二级菜单）；**模型名旁另设独立的推理档位胶囊**。 |
 | 首版 P0 功能 | 核心切换 + 搜索 + **隐藏不常用供应商** + **面板内直接切推理档位** + **收藏星标与最近使用**。 |
 | 全局快捷键唤起 | **不纳入首版 P0**（弹窗内完整键盘导航保留；不抢占系统/编辑器快捷键）。 |
-| 插件包名 | `dsh-model-picker` |
+| 插件包名 | `@iaiflaw/dsh-model-picker`（npm 公共作用域包；裸名已被其他项目占用） |
 
 ### 2.3 非目标（明确不做）
 
@@ -49,10 +49,10 @@
 | 维度 | 方案 | 已核实依据 |
 | --- | --- | --- |
 | 接管位置 | 只注册 `conversation.input.model` 单一槽位，**`priority: -1`** | `SlotCore` 对 `single` 槽位按 priority 升序取最小者渲染；官方 `ModelSelect` 默认 `priority: 0`。声明同名 `children`（`.label` / `.options` / `.pane`）保证子槽位不丢。不碰 `conversation.input.right`。**绝不禁用 `@deepseek-ai/dsh-client-ui-model-selection` 包本身**（它的 `apply` 还提供 `ModelDirectoryResolver` 目录同步服务与 `/model` 斜杠命令，保留它可让 `/model` 原生命令零成本继续可用）。 |
-| 打包形态 | **纯客户端插件 + 极简 Host 空壳**（或仅声明 entry 的 Host `index.js`），`window.__ModuleLoader__.load` 原生工厂函数，零构建工具、纯 `React.createElement` | 已验证的本地纯客户端插件结构；`package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`），`cordis.patch.yml` 仅一条 `insert`（`id: model-picker`, `name: dsh-model-picker`）。安装即生效，无需 esbuild/vite。 |
+| 打包形态 | **纯客户端插件 + 极简 Host 空壳**（或仅声明 entry 的 Host `index.js`），`window.__ModuleLoader__.load` 原生工厂函数，零构建工具、纯 `React.createElement` | 已验证的本地纯客户端插件结构；`package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`），`cordis.patch.yml` 仅一条 `insert`（`id: model-picker`, `name: @iaiflaw/dsh-model-picker`）。安装即生效，无需 esbuild/vite。 |
 | 模型目录 | 直接使用槽位注入的 `directory` store（`subscribe` / `getSnapshot`）、`load()`、`select(selection)`、`available` | 官方 `ModelDirectoryResolver` 已自动监听 `llm/adapters-updated`、`models-updated`、`settings/document-updated`、`credentials/*` 事件，切换时底层调用正确的 `remote.session.selectModel` 或 `subagents.selectModelByUser` 并同步会话投影。 |
 | Props 对齐 | 接收 `{ locked, available, directory, load, select, resolveText, t }`（子槽位用 `renderSlot` 渲染） | 与官方 `ModelSelect` 入参完全一致，保证「保持屏幕常亮/移动设备标签」等外层 wrapper 传入的 `locked` 生效。 |
-| 触发器胶囊 | **单一「模型 · 档位」胶囊**：左区只显示模型显示名，点击打开模型弹窗；细点 `·` 分隔；右区显示强度条图标 + 当前档位短标签 + 单一下拉箭头，点击在胶囊上方 4px 展开悬浮胶囊轨道；无推理能力模型只显示左区和箭头 | 外层 `.mp-combo` 总高 30px、最多 `min(360px, 60vw)` 宽，复用官方 CSS 变量（`--dsh-composer-model-text-display` 等紧凑模式兼容）。 |
+| 触发器胶囊 | **单一「模型 · 档位」胶囊**：左区始终显示模型显示名，点击打开模型弹窗；细点 `·` 分隔；右区显示强度条图标 + 当前档位短标签 + 单一下拉箭头，点击在胶囊上方 4px 展开悬浮胶囊轨道；无推理能力模型只显示左区和箭头 | 外层 `.mp-combo` 总高 30px、基础上限 `min(360px, 60vw, calc(100cqw - 48px))`；**不读取**宿主 `--dsh-composer-model-text-display` / `--dsh-composer-model-icon-display` 或 `data-model-compact`。`.mp-combo-model-label` 固定 `display:inline-block` 并保留 ellipsis/nowrap；`.mp-combo-model-icon` 固定 `display:none`。插件自有 `@container` 两档（见第 12 节）：宿主输入框行内容宽 ≥588px 时为 `min(360px, 60vw, max(182px, calc(100cqw - 406px)))`（满宽 654px 行上限 248px）；446–460px 时为 `clamp(182px, calc(100cqw - 264px), 196px)`。模型名先省略且 182px 下限保留可辨识前缀；更窄时宿主工具栏自然换行、保留更完整模型名。 |
 | 弹窗挂载 | 组件内 Portal 到 `document.body`（优先使用宿主传入的 `useDocumentPortal` 若有），遮罩点击 / `Esc` 关闭并归还焦点到触发器 | 避免被 docked composer 的 `overflow` 裁剪。 |
 | 状态真实性 | 完全消费 `directory` 快照的 `current`、`pending`、`status`、`routable`；`select()` 返回 `{ ok: false, error }` 时展示真实错误（如 `session/writer-held` → 当前会话被占用） | 不做假成功乐观覆盖；成功后立即更新最近使用并关闭面板。 |
 | 偏好持久化 | `localStorage` 单 key：`dsh-model-picker:prefs:v1`（`favorites: string[]`、`recents: {key, at}[]`、`hiddenProviders: string[]`、`lastEffortByModel: Record<string,string>`） | key 格式 `${provider}::${model}`。仅存偏好，无敏感信息；存储损坏时安全降级为空偏好。 |
@@ -61,6 +61,7 @@
 
 ### 4.1 输入框统一胶囊（v1.2）
 - 左区显示当前模型名（`model.name || model.id`），点击只用于展开/收起模型选择弹窗；右区紧邻细点分隔符显示当前生效档位短标签（`Off / Min / Low / Med / High / XHigh / Max`）和强度条图标。无推理档位的模型不显示分隔点和右区，只保留模型名与箭头。
+- **窄窗口/紧凑模式（v0.1.3）**：DSH 输入框行放不下时会加 `data-model-compact` 并设置 `--dsh-composer-model-text-display:none` / `--dsh-composer-model-icon-display:block` 来把官方触发器压成图标；本插件**故意忽略这两个变量**，始终保留可辨认的模型名，装饰星标始终 `display:none`。宿主行本身的 `container-type:inline-size` 被插件复用做两档宽度分级；空间不足时模型名先 ellipsis，低于可辨识下限后由宿主 `flex-wrap:wrap` 将右组自然折到下一行（不横向溢出，不改变 `conversation.input.model` 槽位或官方依赖）。
 - 点击右区在胶囊上方 4px 处展开/收起紧凑悬浮胶囊轨道（不打开模型弹窗、无全屏遮罩、无暗色提示条）；轨道滑块平移选中，失败时在轨道内显示红色内联错误并回退。
 - `state.pending` 非空时显示旋转指示并禁止重复选择；`locked` 或 `available === false` 时禁用胶囊的两个分区并显示原生提示。
 
@@ -173,3 +174,26 @@ v0.1.0 发布后的非破坏性质量加固，UI、交互、架构与功能保�
 3. 其他设备可通过 DSH 的 `plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.2`（或省略版本安装 latest）直接由 pnpm 从 npm registry 安装，无需本地 clone、下载 zip、`npm install` 或本地构建；GitHub 克隆、Release 附件与本地 `link:` 方式仍保留，本地 `link:` 的依赖键改为作用域包名。
 4. 中英 README 与 CHANGELOG 更新：说明 npm 作用域包名、npm/Bundle 安装步骤、旧本地/GitHub 包名（`dsh-model-picker`）需先移除避免重复占用槽位、安装/卸载与官方插件必须保留。发布截图与 UI 不变。
 5. npm 发布由维护者在该次会话中完成 `npm login` 后手动执行 `npm publish --access public`（CI 不自动发布）；GitHub 侧发布对应 `v0.1.2` tag、Release 与 zip/tgz 资产。
+
+
+## 12. v0.1.3 紧凑模式模型名可见性修复（2026-12-23）
+
+**问题根因**：DSH `0.3.0-rc.4` 的 `InputBar` 控制行（`.row`）在直接子项宽度和 + 列间距超过可用宽度时，由 `observeControlRow` 给行加 `data-model-compact`，并设置 `--dsh-composer-model-text-display:none` / `--dsh-composer-model-icon-display:block` 以把官方模型触发器压成图标。插件胶囊此前读取这两个变量，因而在宿主认为行宽不足时（实测约 ≤678px 窗口，以及更窄的某些宽度）模型名被隐藏成无标签星标；宿主并不知道插件会按基础 `min(360px, 60vw)` 与 ellipsis 自行收缩。
+
+**修复（仅 CSS/模板与打包产物变更，Host 与运行逻辑不变）**：
+
+1. `scripts/build-client.mjs` 的 CSS 模板与 `docs/preview.html` 同步：`.mp-combo-model-label` 固定 `display:inline-block`，保留 `overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0`；`.mp-combo-model-icon` 固定 `display:none`；删除所有对 `--dsh-composer-model-text-display` / `--dsh-composer-model-icon-display` 的读取。模型切换忙碌/禁用态仍显示模型名（`locked` 只禁用按钮，不隐藏标签）。
+2. 插件自有容器宽度分级（基于宿主行 `@container` 与 `cqw` 单位，不依赖视口或 `data-model-compact`）：
+   - 基础 `.mp-combo`：`max-width:min(360px, 60vw, calc(100cqw - 48px))`；≤420px 视口同样加第三项，使 320px 宽的宿主行第二行也不横向溢出。
+   - 宽档 `@container (min-width: 588px)`：`max-width:min(360px, 60vw, max(182px, calc(100cqw - 406px)))`。在 DSH 最宽 654px 行内容宽时上限 248px；普通默认模型（自然宽 213.61px）保持完整，长模型名/无档位长模型名在 720px 及以上不挤换行，仅 ellipsis。
+   - 窄档 `@container (min-width: 446px) and (max-width: 460px)`：`max-width:clamp(182px, calc(100cqw - 264px), 196px)`，匹配 DSH 左侧工具在 ≤460px 行宽时的收缩（约 522–508px 窗口，可保持单行且显示可辨识前缀）。
+   - 182px 下限按真实 13px 字体测量：单行最少保留约 `DeepSeek-V4…`（具体到 500–522px 档可见 `DeepSeek-V4.1-…` 或 `DeepSeek-V4…`）；继续缩小会只剩 `DeepSeek…` 甚至更短的不可辨识前缀，因此低于下限时不再强行单行，而让宿主原生 flex-wrap 把右侧模型胶囊折到下一行，显示完整或更完整的模型名。折行是 DSH 控制行既有行为（此前图标态在 ≤540px 等宽度已会折行），不改变模型功能/槽位/官方依赖。
+3. 回归测试（`test/client-bundle.test.mjs`）：新增 compact-mode 测试，断言 bundle CSS 与预览页的 label/icon 规则完全一致、三处源码不再含宿主紧凑变量、`.mp-combo` 基础规则/两档 `@container` 在 client.js 与 preview 中逐字同步、预览的 `.pv-controls` 是 `container-type:inline-size` + `flex-wrap:wrap` 的宿主行模拟；并在 `locked` 状态渲染下断言模型标签仍在 DOM 且文本正确、星标仅 `aria-hidden` 装饰（CSS `display:none`）、超长模型名完整渲染在标签并保留 `title`/`aria-label`。既有 CSS/无档位/偏好/降级等测试继续通过。
+4. 文档：中英 README 当前版本与安装命令升至 0.1.3，补充紧凑模式与响应式说明；本文件更新触发器胶囊契约并新增本节；`CHANGELOG.md` 新增 `[0.1.3]`。
+5. **真实 DSH 0.3.0-rc.4 验证**（本机 Desktop Host 实机，无头 Chrome 新会话；不保存/发布真实会话截图）：
+   - 窗口宽度 **720–320px** 扫描：`data-model-compact` 在约 ≤648px 及更窄的行触发（宿主变量仍为 text:none/icon:block），但插件 `.mp-combo-model-icon` 计算样式始终 `display:none`、`.mp-combo-model-label` 始终可见；720–690px 完整模型名，678–650px 在 588px+ 宽档按剩余空间缩短并显示 `DeepSeek-V4.1…`/`DeepSeek-V4…`；约 648–523px 宿主工具栏自然折两行、完整名称保留；522–508px（行内容宽 446–460px 档）再次单行且显示 `DeepSeek-V4.1-…`/`DeepSeek-V4.…`；更低宽度折行并保持名称可见，320px 时显示 `DeepSeek-V4.1-Fl…` 且无横向溢出。折行时右侧胶囊右对齐、左侧工具留上一行；视觉检查浅色与深色均清晰可接受。
+   - 无档位模型：在真实 DSH 模型列表中切到无推理能力的 `Gemini 2.5 Computer Use Preview 10-2025`（39 字符）→ 胶囊不渲染 `.mp-combo-effort`/分隔点、模型区内保留箭头、标签始终可见；720–690px 完整或近完整名称、678–650px 单行按档省略（650px 仍显示 `Gemini 2.5 Computer …`）、更窄按上述行为折行/省略；随后切回 `DeepSeek-V4.1-Flash`，档位区与分隔点恢复。
+   - 长模型名：真实 DSH Host 页面中把实时模型标签替换为 81 字符超长名称仅用于布局压力测试（不改会话模型状态）；1440/720px 时宽档上限 248px 单行 ellipsis（显示 `DeepSeek-V4.1-Flash-Ul…`），690–650px 显示 `DeepSeek-V4.1…` 至 `DeepSeek-V…`，折行区间完整/长前缀可见，320px 仍显示 `DeepSeek-V4.1-Fl…`；无横向溢出。
+   - 生成中/锁定预留态：`locked=true` 的组件回归断言模型标签仍在、按钮 disabled；DSH 宿主在真正 activity/生成时隐藏整个 `.standardControls`（模型槽位随官方模型选择器一同隐藏，显示活动/停止控件），属宿主既有行为，与本次 CSS 修复无关；该隐藏逻辑经 `InputBar.tsx` 源码与宿主 DOM 结构核查（未在真实生成流期间抓取胶囊画面，因为胶囊本身由宿主隐藏）；恢复空闲后胶囊与模型名正常显示。
+   - 亮暗主题：通过真实 DSH 的 `prefers-color-scheme` 亮/暗两种模式测试；暗色下文字/背景正常切换，名称可见性、档位折叠与亮色一致；未截图公开真实会话。
+6. 版本与分发：**0.1.2 已在此前发布并占用，npm 版本不可复用、GitHub 已发布 tag/Release 不改写**，因此本次补丁按语义化版本升至 **0.1.3** 并发布 npm `@iaiflaw/dsh-model-picker@0.1.3`、GitHub tag `v0.1.3` / Release 与归档。

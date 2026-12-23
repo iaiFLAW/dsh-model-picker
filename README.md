@@ -6,7 +6,7 @@
 
 当你配置了十几个 Provider、几十个模型时，原生的二级菜单和带推广/广告位、测速延迟的第三方选择器都会变得很笨重。`dsh-model-picker` 只专注一件事：**让你在三秒内找到并切换想用的模型和推理档位**。
 
-> 当前版本：**v0.1.2**，npm 作用域包名 **`@iaiflaw/dsh-model-picker`**。本插件只替换输入框的模型选择 UI，**不修改 DSH 核心**，并且**依赖官方模型选择插件保持启用**（详见[兼容性与官方依赖](#兼容性与官方依赖已验证)）。
+> 当前版本：**v0.1.3**，npm 作用域包名 **`@iaiflaw/dsh-model-picker`**。本插件只替换输入框的模型选择 UI，**不修改 DSH 核心**，并且**依赖官方模型选择插件保持启用**（详见[兼容性与官方依赖](#兼容性与官方依赖已验证)）。
 
 ## 界面预览
 
@@ -29,7 +29,7 @@
 
 ## 特性
 
-- **统一「模型 · 档位」胶囊**：模型与推理档位合并成输入框右侧的单一胶囊，如 `模型名 · ▥ Max ⌄`（虚构示例截图中为 `Aurora 2.5 Pro · ▥ Max ⌄`），整颗胶囊最多 360px 宽，长模型名自动省略。**点左区（模型名）选模型，点右区（档位）切推理**，视觉统一、占地更省。
+- **统一「模型 · 档位」胶囊**：模型与推理档位合并成输入框右侧的单一胶囊，如 `模型名 · ▥ Max ⌄`（虚构示例截图中为 `Aurora 2.5 Pro · ▥ Max ⌄`），整颗胶囊最多 360px 宽，长模型名自动省略。**点左区（模型名）选模型，点右区（档位）切推理**，视觉统一、占地更省。**窄窗口下模型名不会消失**：胶囊不受 DSH 宿主 `data-model-compact` 图标替换的影响，始终显示可辨识的模型名（先以 ellipsis 省略）；插件按自身容器宽度分档收紧，连可辨识前缀都放不下时让宿主工具栏自然换行，而不是把模型名藏成无标签星标。
 - **双栏 Spotlight 模型面板（带平滑展开/收起动效）**：只在点击左区切换模型时出现。左侧是渠道栏（全部模型 / 收藏 / 最近使用 / 各 Provider 及其模型数），右侧是模型列表；模型行右侧仅用静态「推理」小标签标明支持推理的模型，不塞交互按钮。弹窗展开时淡入、上浮并轻微回弹，收起时缩放淡出，动效节奏与推理轨道一致。
 - **推理档位悬浮胶囊轨道**：点击统一胶囊右区后，轨道紧贴胶囊上方 4px 处展开（如 `Low · High · Max`），带轻微回弹的展开与收起动画；鼠标点选或 `←` / `→` 切换，滑块平滑移动。**不会弹出模型面板、没有遮罩、没有黑色提示条**；切换中胶囊显示旋转指示，成功后胶囊轻弹反馈，失败时在轨道内红色内联报错并回退。
 - **多关键词跨渠道搜索**：输入 `claude opus` 或 `deepseek v4`（空格分隔多个关键词），自动跨所有未隐藏渠道匹配模型名称、模型 ID 和渠道名称。在渠道内搜索时也可勾选「仅本渠道」。
@@ -53,7 +53,7 @@
 | ModelDirectory 契约 | 通过 `ctx.modelDirectories.directoryFor(sessionId)` 取得官方每会话共享目录：`directory.store`（`subscribe` / `getSnapshot`）、`directory.load(): Promise<ModelDirectoryState>`、`directory.select(selection): Promise<RemoteResult<void>>`；本插件不复制状态机，也不直接调用 Host API |
 | Session 契约 | `ctx.sessions.subagentAddress(sessionId)`：`undefined` 为普通会话、`{ mode: 'continuable' }` 为可切换的 continuable 子代理，其他模式禁用胶囊；缺失/抛错的 `sessions` 服务按不可用降级 |
 | 安全降级 | 官方 `modelDirectories` 服务缺失时不注册槽位、不抛错；`directoryFor` / store / `select` / `load` 缺失或抛错时返回禁用的无副作用占位胶囊；`load()` 拒绝被吞并反映在 store；不触碰 DSH 核心或官方插件文件 |
-| 响应式 | 预览页在 **390×844、360×640、320×568** 视口下验证胶囊、推理轨道和模型弹窗均在视口内（`mp-modal-frame` 边缘 8px、`mp-rail` 132px、`mp-cell` 38px、胶囊上限 `min(340px, 66vw)`）；未在真实手机触摸设备上验证 |
+| 响应式 | 预览页在 **390×844、360×640、320×568** 视口下验证胶囊、推理轨道和模型弹窗均在视口内；真实 DSH 0.3.0-rc.4 下于 **720–320px** 宽度验证：宿主 `data-model-compact` 仍会设置，但胶囊模型名始终可见（`--dsh-composer-model-*` 紧凑变量不再影响本插件）、装饰图标始终隐藏；插件以宿主输入框行为容器的两档 `@container` 规则收紧胶囊，其余宽度由宿主工具栏自然换行保留完整模型名（无横向溢出）。`mp-modal-frame` 边缘 8px、`mp-rail` 132px、`mp-cell` 38px、极窄屏胶囊上限 `min(340px, 66vw, calc(100cqw - 48px))`；未在真实手机触摸设备上验证 |
 
 > **官方模型选择插件必须保留**：本插件是 UI 覆盖层，不是 `ModelDirectory` 的实现者。它只在官方插件已激活（`modelDirectories` 可用）时通过 Cordis `ctx.inject(['slots', 'modelDirectories', 'sessions'])` 注册输入框胶囊。禁用官方插件后，本插件的槽位注册会自动保持静默，不会报错，但也不会提供任何模型功能；请确保官方插件处于启用状态。除本插件外，也应停用其他替换 `conversation.input.model` 的插件（如 `dsh-model-master`），避免互相覆盖。
 
@@ -66,7 +66,7 @@
 在另一台设备的 DSH 会话里让 Agent 执行：
 
 ```
-plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.2
+plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.3
 ```
 
 或安装 npm 上最新版：
@@ -82,7 +82,7 @@ plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker
 ```bash
 git clone https://github.com/iaiFLAW/dsh-model-picker.git
 # 或固定到已验证的版本
-git clone --branch v0.1.2 https://github.com/iaiFLAW/dsh-model-picker.git
+git clone --branch v0.1.3 https://github.com/iaiFLAW/dsh-model-picker.git
 ```
 
 在 DSH 中进入插件管理，或通过 `plugin_manager` 的 `install_bundle` 传入克隆目录的绝对路径：
@@ -95,7 +95,7 @@ plugin_manager action=install_bundle target=<绝对路径>/dsh-model-picker
 
 ### 方式 C：从 GitHub Release 下载
 
-从 [Releases](https://github.com/iaiFLAW/dsh-model-picker/releases) 下载 `dsh-model-picker-v0.1.2.zip` 或 `.tgz`，解压到任意本地目录（压缩包顶层是 `dsh-model-picker/`），然后在 DSH 插件管理中选择该目录，或使用上面的 `install_bundle` 命令指向解压后的目录。
+从 [Releases](https://github.com/iaiFLAW/dsh-model-picker/releases) 下载 `dsh-model-picker-v0.1.3.zip` 或 `.tgz`，解压到任意本地目录（压缩包顶层是 `dsh-model-picker/`），然后在 DSH 插件管理中选择该目录，或使用上面的 `install_bundle` 命令指向解压后的目录。
 
 ### 方式 D：本地开发目录 `link:`
 
@@ -119,7 +119,7 @@ plugin_manager action=install_bundle target=<绝对路径>/dsh-model-picker
 1. 确认 DSH 已启用的插件中 **`@deepseek-ai/dsh-client-ui-model-selection`（官方模型选择）仍在启用**；如果之前停用过它，请恢复启用。
 2. 确认其他替换 `conversation.input.model` 的选择器插件已停用。
 3. 重启 DSH Desktop 或在 Web 窗口刷新（Ctrl+R）；输入框右侧应出现一颗「模型名 · ▥ Max ⌄」胶囊。点击左区应打开双栏模型面板，点击右区应紧贴胶囊展开推理轨道。
-4. 若胶囊未出现：检查插件管理里 `@iaiflaw/dsh-model-picker` 是否启用、版本是否为 0.1.2，以及官方插件是否启用。若同时存在旧的 `dsh-model-picker` 条目，请先移除旧条目。
+4. 若胶囊未出现：检查插件管理里 `@iaiflaw/dsh-model-picker` 是否启用、版本是否为 0.1.3，以及官方插件是否启用。若同时存在旧的 `dsh-model-picker` 条目，请先移除旧条目。
 
 ## 卸载与还原
 
@@ -147,7 +147,7 @@ plugin_manager action=install_bundle target=<绝对路径>/dsh-model-picker
 ## 设计取舍与已知限制
 
 - **与模型菜单内子面板的关系**：本插件完全接管模型选择主界面，因此不渲染原生菜单里的 `conversation.input.model.options` / `pane` 子插槽（例如「团队模式」入口位于原生菜单的二级面板中）。`/model` 命令与官方模型目录服务不受影响。
-- **不接管移动端专用抽屉**：模型面板为响应式弹窗，在窄屏（≤680px）下会压缩侧栏并隐藏不常用键盘提示；统一胶囊在极窄屏（≤420px）下收紧最大宽度，推理轨道缩小每格宽度。已在预览页 320/360/390px 视口检查布局，但未在真实手机触摸设备上验证。
+- **不接管移动端专用抽屉**：模型面板为响应式弹窗，在窄屏（≤680px）下会压缩侧栏并隐藏不常用键盘提示，推理轨道缩小每格宽度。统一胶囊在极窄屏（≤420px）下收紧最大宽度；同时采用插件自有的容器查询分级收缩（宽档在宿主行内容宽 ≥588px 时按剩余空间把胶囊上限收紧至 182–248px，普通长模型名在满宽 654px 行也不会挤换行；窄档在行内容宽 446–460px 时收紧至 182–196px）。模型名始终是第一个被 ellipsis 省略的内容，182px 下限保留可辨识的模型名前缀（真实 13px 字体下约 `DeepSeek-V4…`）；若连该前缀都放不下，宿主工具栏自然换行并显示更完整的模型名。已在真实 DSH 0.3.0-rc.4 的 720–320px 桌面窗口、长模型名、无档位模型与亮暗主题下验证；生成中宿主会隐藏 `.standardControls`（模型槽位随官方触发器暂让位于活动/停止控件，属 DSH 既有行为），`locked`/保存中预留态由回归断言验证；未在真实手机触摸设备上验证。
 - **数据层兼容**：模型目录、推理档位列表、`off` 档位在官方 DeepSeek 渠道上的隐藏规则均复用官方 `ModelDirectory` 与目录返回结构。若第三方 Provider 未声明 `reasoning.efforts`，则不显示推理胶囊。
 - **切换竞态与状态恢复**：模型/推理档位切换的偏好记录以函数式更新合并到最新共享偏好，不会覆盖其他会话在异步期间新增的收藏或隐藏渠道；同一实例的在途选择会忽略重复点击；无论失败是 `{ ok: false }`、Promise rejection 还是同步抛错，忙碌状态都会释放、当前模型不变，并可在弹窗/轨道内重试。
 - **npm 分发与包名**：本插件已发布为作用域包 `@iaiflaw/dsh-model-picker`（npm 上裸名 `dsh-model-picker` 已被其他项目占用，不能也不应使用裸名安装）。CI 验证测试/语法/构建一致性/`npm pack --dry-run` 清单与许可证；npm publish 由维护者认证后手动执行，不在 CI 中自动发布。
@@ -179,7 +179,7 @@ GitHub Actions（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在 pu
 - `scripts/check-build.mjs` / `check-syntax.mjs` / `check-pack.mjs` — 构建产物一致性、语法、打包与许可证检查。
 - `scripts/check-privacy.mjs` — 发布前隐私门禁：覆盖全部 Git 跟踪/未忽略文本文件（含文档、原型、预览页、CI）、完整可达 Git 历史（blob 与 commit/tag 消息）、PNG/JPEG 元数据；拦截本机用户路径、私网地址、常见 Token/API Key、私人社交链接与联系方式；失败时只输出规则/位置/长度，**不回显匹配内容**。
 - `test/*.test.mjs` — 逻辑单测、客户端行为/并发/降级/响应式 CSS 测试、隐私扫描器回归测试。
-- `CHANGELOG.md` — 版本变更记录（v0.1.2 / v0.1.1 / v0.1.0）。
+- `CHANGELOG.md` — 版本变更记录（v0.1.3 / v0.1.2 / v0.1.1 / v0.1.0）。
 - `docs/preview.html` — 使用实际插件 CSS + 虚构数据的独立界面预览；`docs/screenshots/` 为发布截图。
 
 ## 隐私

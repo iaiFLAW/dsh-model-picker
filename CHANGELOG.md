@@ -2,6 +2,21 @@
 
 本项目的所有重要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.3] - 2026-12-23
+
+窄窗口模型名可见性补丁；无破坏性变更。0.1.2 已在此前发布并占用，npm 版本不可复用、已发布 tag/Release 不改写，因此本次修复使用 0.1.3。
+
+### Fixed
+
+- **DSH 紧凑模式下模型名称消失**：DSH 输入框控制行放不下时会给行加 `data-model-compact`，并设置 `--dsh-composer-model-text-display:none` / `--dsh-composer-model-icon-display:block` 将官方触发器压成纯图标；插件此前也读取这两个变量，导致窄窗口下胶囊退化成无标签星标。现在 `.mp-combo-model-label` 固定 `display:inline-block`（保留 `overflow:hidden`、`text-overflow:ellipsis`、`white-space:nowrap`、`min-width:0`），`.mp-combo-model-icon` 固定 `display:none`；模板与预览页同步，不再读取任何宿主紧凑变量。禁用/保存中状态仍保留模型名，只禁用交互。
+- **中等窄宽度工具栏改善**：插件自有 `@container` 宽度分级与宿主 `container-type:inline-size` 行容器配合：基础 `max-width` 增加极窄余量项 `calc(100cqw - 48px)`；行内容宽 ≥588px 时用 `min(360px, 60vw, max(182px, calc(100cqw - 406px)))`（DSH 最宽 654px 行为 248px，普通模型完整、长模型与无档位长模型在 720px 以上保持单行）；行内容宽 446–460px 时用 `clamp(182px, calc(100cqw - 264px), 196px)`。模型名始终先省略，182px 下限在真实 13px 字体下保留约 `DeepSeek-V4…` 的可辨识前缀；更窄时宿主工具栏自然换行并保留更完整名称，不再隐藏成图标，也无横向溢出。
+
+### Added / Changed
+
+- `test/client-bundle.test.mjs`：新增紧凑模式回归，覆盖 client.js 与 `docs/preview.html` 的 label/icon 规则完全一致、三处源码不含宿主紧凑变量、两档 `@container` 规则与预览逐字同步、预览 `.pv-controls` 以 `container-type:inline-size` + `flex-wrap:wrap` 模拟 DSH 控制行、`locked` 状态仍渲染模型名、81 字符超长模型名完整保留于标签并带 `title`/`aria-label`。
+- `docs/preview.html`：同步 CSS 与宿主式可换行 `.pv-controls` 容器（示例数据仍全部为虚构）；中英 README 与 `docs/01-requirements.md` 新增第 12 节，说明紧凑模式契约、宽度分级与实测结果；版本与安装命令升至 0.1.3。
+- **真实 DSH 0.3.0-rc.4 验证**：720–320px 宽度扫描（浅/深主题）中 `data-model-compact` 仍由宿主设置，但插件模型标签始终可见、图标始终隐藏；真实无档位模型（39 字符）切换与恢复、81 字符长模型名实时布局压力均已实测；锁定/保存中预留态由组件回归断言验证；生成中宿主隐藏整个 `.standardControls`（模型槽位随官方触发器一同暂时隐藏并显示活动/停止控件）的既有行为由 DSH `InputBar` 源码与 DOM 结构核查，恢复空闲后胶囊正常显示。可见性修复经 `npm run verify`（39 项测试）与后续 CI 验证，视觉确认单行或自然两行均可接受。
+
 ## [0.1.2] - 2026-12-23
 
 分发包名调整版本；UI、交互、架构与运行时行为与 v0.1.1 一致，非破坏性补丁升级。
@@ -75,6 +90,7 @@ v0.1.0 开源发布后的质量审查与加固版本。保持现有 UI、交互�
 - 12 张实际插件 CSS + 虚构示例数据的发布截图与独立预览页 `docs/preview.html`。
 - 初始 20 项 `node:test` 测试、隐私扫描脚本与 GitHub Actions 之前的本地检查流程。
 
+[0.1.3]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.3
 [0.1.2]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.2
 [0.1.1]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.1
 [0.1.0]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.0

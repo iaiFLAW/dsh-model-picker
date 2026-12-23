@@ -89,15 +89,15 @@ cssPieces.push(`
 .mp-reason-tag .mp-effort-glyph { color: var(--dsw-alias-label-caption); }
 
 /* ── Unified "Model · Effort" capsule ───────────────────────────────────── */
-.mp-combo { display: inline-flex; align-items: center; min-width: 0; max-width: min(360px, 60vw); height: 30px; padding: 1px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 18%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 6%, var(--dsw-alias-bg-layer-1)); color: var(--dsw-alias-label-primary); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); transition: border-color .18s ease, background .18s ease, box-shadow .18s ease; }
+.mp-combo { display: inline-flex; align-items: center; min-width: 0; max-width: min(360px, 60vw, calc(100cqw - 48px)); height: 30px; padding: 1px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 18%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 6%, var(--dsw-alias-bg-layer-1)); color: var(--dsw-alias-label-primary); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); transition: border-color .18s ease, background .18s ease, box-shadow .18s ease; }
 @media (hover: hover) { .mp-combo:hover { border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 32%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 9%, var(--dsw-alias-bg-layer-1)); } }
 .mp-combo.open { border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 42%, transparent); background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 9%, var(--dsw-alias-bg-layer-1)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 11%, transparent); }
 .mp-combo.just-changed { animation: mpComboPulse .56s cubic-bezier(.2,.8,.2,1); }
 @keyframes mpComboPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dsw-alias-button-info-fill) 45%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
 .mp-combo-model, .mp-combo-effort { appearance: none; border: none; outline: none; background: transparent; height: 100%; display: inline-flex; align-items: center; color: inherit; cursor: pointer; border-radius: 999px; padding: 0; font-family: inherit; transition: background .16s ease, color .16s ease, transform .12s ease, opacity .16s ease; }
 .mp-combo-model { padding: 0 8px 0 9px; gap: 4px; font-size: 13px; line-height: 20px; font-weight: 500; min-width: 0; flex: 0 1 auto; }
-.mp-combo-model-label { display: var(--dsh-composer-model-text-display, inline-block); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.mp-combo-model-icon { display: var(--dsh-composer-model-icon-display, none); flex: none; }
+.mp-combo-model-label { display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mp-combo-model-icon { display: none; flex: none; }
 .mp-combo-sep { flex: none; color: var(--dsw-alias-label-caption); font-size: 12px; line-height: 1; margin: 0 1px; user-select: none; pointer-events: none; }
 .mp-combo-effort { padding: 0 5px 0 6px; gap: 4px; font-size: 12px; line-height: 20px; font-weight: 650; flex: none; white-space: nowrap; }
 .mp-combo-effort .mp-effort-glyph { color: var(--dsw-alias-button-info-fill); }
@@ -147,7 +147,26 @@ cssPieces.push(`
 @media (max-width: 420px) {
   .mp-effort-rail { --mp-cell: 38px; }
   .mp-effort-option { font-size: 10px; }
-  .mp-combo { max-width: min(340px, 66vw); }
+  .mp-combo { max-width: min(340px, 66vw, calc(100cqw - 48px)); }
+}
+/* DSH's control row is an inline-size container (it also owns data-model-compact).
+   The slot deliberately ignores that compact flag: text always wins over the
+   glyph-only mode. These bands cap only the pill itself, from room left after
+   the left tools, send button and gaps, so the model name truncates first and
+   the row stays on one line while a readable name prefix still fits. The 182px
+   floor keeps roughly "DeepSeek-V4…" visible with the real 13px font; when even
+   that cannot fit, the row wraps with the full name rather than truncating below
+   recognisability. The wide band starts at 588px and has no upper bound: at DSH's
+   widest 654px row it caps the pill at 248px, so long names (including models
+   without an effort zone, which have a wider natural label) stay single-line
+   instead of wrapping at desktop widths. The 360px/60vw caps still bound very
+   wide hosts. The narrow band mirrors DSH's left-tool shrink at <=460px (both
+   measured against its inline-size row container, not the viewport). */
+@container (min-width: 588px) {
+  .mp-combo { max-width: min(360px, 60vw, max(182px, calc(100cqw - 406px))); }
+}
+@container (min-width: 446px) and (max-width: 460px) {
+  .mp-combo { max-width: clamp(182px, calc(100cqw - 264px), 196px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .mp-overlay, .mp-modal-frame, .mp-effort-pop, .mp-combo-chevron, .mp-effort-glider, .mp-combo { animation-duration: .01ms !important; transition-duration: .01ms !important; }
