@@ -365,16 +365,20 @@ body[data-ds-dark-theme] .pv-send { color: var(--dsw-alias-bg-base); }
    glyph-only mode. These bands cap only the pill itself, from room left after
    the left tools, send button and gaps, so the model name truncates first and
    the row stays on one line while a readable name prefix still fits. The 182px
-   floor keeps roughly "DeepSeek-V4…" visible with the real 13px font; when even
+   floor keeps roughly "DeepSeek V4…" visible with the real 13px font; when even
    that cannot fit, the row wraps with the full name rather than truncating below
-   recognisability. The wide band starts at 588px and has no upper bound: at DSH's
-   widest 654px row it caps the pill at 248px, so long names (including models
-   without an effort zone, which have a wider natural label) stay single-line
-   instead of wrapping at desktop widths. The 360px/60vw caps still bound very
-   wide hosts. The narrow band mirrors DSH's left-tool shrink at <=460px (both
-   measured against its inline-size row container, not the viewport). */
+   recognisability. The wide band starts at 588px and has no upper bound. DSH
+   0.4 measured the other row content at 232px plus the 12px column gap, so
+   reserving 330px leaves ~86px headroom (for example for extra trailing tools)
+   and caps the pill at 258px on a 588px row and 324px at the widest 654px row.
+   That fits the longer 0.4 catalog name "DeepSeek V4.1 Flash (latest)" (255px
+   pill) completely on desktop widths, while very long names (including models
+   without an effort zone, which have a wider natural label) truncate cleanly
+   on one line. The 360px/60vw caps still bound very wide hosts. The narrow band
+   mirrors DSH's left-tool shrink at <=460px (both measured against its
+   inline-size row container, not the viewport). */
 @container (min-width: 588px) {
-  .mp-combo { max-width: min(360px, 60vw, max(182px, calc(100cqw - 406px))); }
+  .mp-combo { max-width: min(360px, 60vw, max(182px, calc(100cqw - 330px))); }
 }
 @container (min-width: 446px) and (max-width: 460px) {
   .mp-combo { max-width: clamp(182px, calc(100cqw - 264px), 196px); }

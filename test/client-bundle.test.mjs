@@ -969,7 +969,7 @@ test('compact-mode fix: model name stays visible even when DSH sets data-model-c
   assert.ok(previewHtml.includes(comboRule), 'preview copies the current .mp-combo rule')
   assert.ok(previewHtml.includes(labelRule), 'preview copies the visible-label rule')
   assert.ok(previewHtml.includes(iconRule), 'preview copies the hidden-icon rule')
-  assert.match(css, /@container \(min-width: 588px\) \{[\s\S]*?\.mp-combo \{ max-width: min\(360px, 60vw, max\(182px, calc\(100cqw - 406px\)\)\); \}/)
+  assert.match(css, /@container \(min-width: 588px\) \{[\s\S]*?\.mp-combo \{ max-width: min\(360px, 60vw, max\(182px, calc\(100cqw - 330px\)\)\); \}/)
   assert.match(css, /@container \(min-width: 446px\) and \(max-width: 460px\) \{[\s\S]*?\.mp-combo \{ max-width: clamp\(182px, calc\(100cqw - 264px\), 196px\); \}/)
   const extractBands = text => {
     const start = text.indexOf('@container (min-width: 588px)')
@@ -1004,4 +1004,21 @@ test('compact-mode fix: model name stays visible even when DSH sets data-model-c
   assert.equal(textOf(longLabel), longName)
   assert.ok(String(longTrigger.props.title).includes(longName))
   assert.ok(String(longTrigger.props['aria-label']).includes(longName))
+})
+
+test('DSH 0.4 compatibility: engine range admits 0.4.0-rc.1 and wide capsule headroom matches the 0.4 row', () => {
+  assert.equal(packageJson.version, '0.1.5')
+  assert.equal(packageJson.engines?.node, '>=22')
+  assert.equal(packageJson.engines?.dsh, '>=0.4.0-rc.1 <0.5.0-0')
+  const match = clientSource.match(/const MODEL_PICKER_CSS = (".*")\n/)
+  assert.ok(match)
+  const css = JSON.parse(match[1])
+  // DSH 0.4 measured the non-pill row content (left tools + send button + gap)
+  // at 244px. Reserving 330px leaves 86px headroom and lets the 255.33px
+  // "DeepSeek V4.1 Flash (latest)" pill fit fully from the 588px wide band up.
+  const wideRule = css.match(/@container \(min-width: 588px\) \{[\s\S]*?\.mp-combo \{ max-width: ([^;]+); \}/)?.[1]
+  assert.equal(wideRule, 'min(360px, 60vw, max(182px, calc(100cqw - 330px)))')
+  assert.equal(588 - 330, 258, 'minimum wide-band cap clears the 255.33px 0.4 model pill')
+  assert.equal(654 - 330, 324, 'widest 0.4 row still leaves room for extra long labels')
+  assert.ok(324 < 360, 'the 360px host cap still bounds very wide hosts')
 })

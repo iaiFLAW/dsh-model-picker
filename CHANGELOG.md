@@ -2,6 +2,21 @@
 
 本项目的所有重要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.5] - 2026-12-27
+
+DSH **0.4.0-rc.1** 兼容适配；运行时逻辑、Host 入口、locale 与槽位优先级均不变，更新 `engines.dsh` 并按 0.4 实际行布局放宽桌面宽档上限。0.1.4 已发布且不可覆盖，本版用于 DSH 0.4.x；仍在使用 DSH 0.3.x 的设备请继续使用并停留在 0.1.4。
+
+### Fixed
+
+- **DSH 升级到 0.4.0-rc.1 后插件被版本门槛拒绝**：v0.1.4 的 `engines.dsh` 原为 `>=0.3.0-rc.4 <0.4.0-0`，`plugin_manager` 对 `@iaiflaw/dsh-model-picker@0.1.4` 返回 `incompatible-version`、`runtimeVersion: 0.4.0-rc.1`；保存的 `enabled` 仍为 `true`，但 bundle 未加载、`rows` 为空，客户端槽位只有官方选择器生效。这是版本声明拒绝，不是 npm 安装损坏或 ModuleLoader 身份回归。`package.json` 的 `engines.dsh` 现声明 **`>=0.4.0-rc.1 <0.5.0-0`**，版本升至 **0.1.5**；重新安装 0.1.5 后插件立即在实时槽位注册（`priority: -1`、`active: true`），官方触发器保持 `priority: 0`、`active: false`（官方插件仍保持启用作为依赖）。
+- **DSH 0.4 更长目录名在桌面宽屏被旧上限无谓截断**：0.4 官方模型标签形如 `DeepSeek V4.1 Flash (latest)`（28 字符，胶囊自然宽 255.33px）；v0.1.4 的宽档 `max(182px, calc(100cqw - 406px))` 在 DSH 最宽 654px 行只给 248px，导致宽屏也显示 `DeepSeek V4.1 Flash (lat…`，尽管该行完整胶囊仅需 499.33px。实测 0.4.0-rc.1 行内其它内容（左侧工具 + 发送按钮 + 列间距）约 244px，宽档预留改为 **`max(182px, calc(100cqw - 330px))`**，仍留约 86px 余量：宽档下限 588px 行给 258px、654px 行给 324px，新版 28 字符名称从 650px 窗口到宽屏完整单行，极长名称按 324px 上限省略。窄档（446–460px 的 182–196px）、基础规则与 `≤420px` 视口规则不变，窄窗口仍始终显示模型名、不出现横向溢出。`scripts/build-client.mjs`、`docs/preview.html` 与测试同步。
+
+### Changed / Added
+
+- **0.4.0-rc.1 升级指南与接口核查**：对照运行安装的升级指南摘要与 0.4.0-rc.1 官方源码，`conversation.input.model`（`single` / `session`）、owner `locked` / `useDocumentPortal`、`ModelSelectInjected`（`available` / `directory` / `load` / `resolveText` / `select`）、`ModelDirectory` 的 `store` / `getSnapshot` / `load` / `select`、`sessions.subagentAddress` 与 `locale.resolveText` 契约均保持兼容，`src/runtime.js` 无需改动。0.4 新增的可选 `ModelDirectoryState.retainedEffort` 与 `teamIcon` 触发子插槽本插件不依赖、不注册。`InputBar` 新增的 `.model` 包装计算为 `display:contents`、矩形 0，不改变 `.row` 的 `container-type:inline-size` 与插件容器查询；宿主 `data-model-compact` 及生成中隐藏 `.standardControls` 的行为不变。
+- **测试**：更新宽档 CSS 断言，并新增 `DSH 0.4 compatibility` 回归（版本 0.1.5、`engines.node` / `engines.dsh` 精确范围、宽档公式及 258px > 255.33px、324px < 360px 边界）；测试总数 **40 → 41**，`npm run verify` 全部通过。
+- **真实 DSH 0.4.0-rc.1 验证**：浅色 23 个宽度（1440–320px，含 700/680/670/660/650/648/640/620/600/580/540/520/510/500/480/420/390/360/320）与深色 17 个宽度的实机 DOM 扫描中，模型标签始终可见、装饰图标隐藏、档位可见、无横向溢出；650px 起完整显示新版 28 字符名称，540/420/390px 等宽度由宿主工具栏自然折行并继续显示模型名。真实交互验证模型弹窗打开、搜索过滤/清空、390×844 窄屏弹窗（374×620，左右各 8px）、`Esc` 退出动画与焦点归还；档位轨道展开/`Esc` 关闭且不打开模型弹窗；并经官方 `directory.select` 实际完成推理档位 `Max → Low → Max` 切换与恢复，无内联错误、无忙碌残留。`README.md`、`README.en.md` 与 `docs/01-requirements.md` 第 14 节记录本次适配与验证，所有版本/安装命令升至 0.1.5。
+
 ## [0.1.4] - 2026-12-24
 
 浏览器客户端模块身份修复；0.1.3 已发布且不可覆盖，本补丁取代 0.1.3 的 npm 安装包，紧凑模式模型名可见性修复完整保留。
@@ -104,6 +119,7 @@ v0.1.0 开源发布后的质量审查与加固版本。保持现有 UI、交互�
 - 12 张实际插件 CSS + 虚构示例数据的发布截图与独立预览页 `docs/preview.html`。
 - 初始 20 项 `node:test` 测试、隐私扫描脚本与 GitHub Actions 之前的本地检查流程。
 
+[0.1.5]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.5
 [0.1.4]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.4
 [0.1.3]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.3
 [0.1.2]: https://github.com/iaiFLAW/dsh-model-picker/releases/tag/v0.1.2

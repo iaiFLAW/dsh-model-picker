@@ -6,7 +6,7 @@ A **clean, ad-free, Spotlight-style model picker** for [DeepSeek Harness](https:
 
 When you have a dozen providers and dozens of models configured, nested dropdown menus and ad-heavy or benchmark-laden pickers get in the way. `dsh-model-picker` does one thing well: **switch models and reasoning effort in three seconds.**
 
-> Current version: **v0.1.4**, published to npm as the scoped package **`@iaiflaw/dsh-model-picker`**. This plugin only replaces the model-picker UI in the composer. It **does not modify DSH core**, and it **requires the official model-selection plugin to stay enabled** (see [Compatibility & official dependency](#compatibility--official-dependency-verified)).
+> Current version: **v0.1.5**, published to npm as the scoped package **`@iaiflaw/dsh-model-picker`**. This plugin only replaces the model-picker UI in the composer. It **does not modify DSH core**, and it **requires the official model-selection plugin to stay enabled** (see [Compatibility & official dependency](#compatibility--official-dependency-verified)).
 
 ## Preview
 
@@ -44,17 +44,17 @@ When you have a dozen providers and dozens of models configured, nested dropdown
 
 | Item | Status & contract |
 | --- | --- |
-| Verified DSH version | **DeepSeek Harness Desktop 0.3.0-rc.4** (real session in the local desktop profile) |
+| Verified DSH version | **DeepSeek Harness Desktop 0.4.0-rc.1** (real session in the local desktop profile) |
 | Distribution names | **npm: `@iaiflaw/dsh-model-picker`** ([npmjs](https://www.npmjs.com/package/@iaiflaw/dsh-model-picker)) · GitHub: `iaiFLAW/dsh-model-picker`. The unscoped npm name `dsh-model-picker` belongs to another project; do not mix them. Both `package.json` `name` and the bundle module name in `cordis.patch.yml` are `@iaiflaw/dsh-model-picker` |
-| Declared ranges | `package.json`: `engines.node >= 22`, `engines.dsh >= 0.3.0-rc.4 < 0.4.0-0`. Other 0.3.x patch releases were not individually tested; 0.4.x is unsupported |
+| Declared ranges | `package.json`: `engines.node >= 22`, `engines.dsh >= 0.4.0-rc.1 < 0.5.0-0`. Other 0.4.x patch releases were not individually tested; 0.3.x and 0.5.x are unsupported |
 | Node.js | ≥ 22; verified locally on **v24.15.0**; CI covers Node 22 and 24 |
-| **Official plugin (must stay enabled)** | [`@deepseek-ai/dsh-client-ui-model-selection`](https://github.com/deepseek-ai/deepseek-harness), shipped with DSH 0.3.0-rc.4. It provides the `modelDirectories` service, `ModelDirectory` state machine and `/model` command. **Do not disable or uninstall it**; without it this plugin does not claim the slot and model switching / `/model` will not work |
-| Slot contract | `conversation.input.model` (DSH 0.3.0-rc.4: `single` / `session` scope). Registers with `priority: -1` and `inject(sessionId)` -> `{ available, directory, load, resolveText, select }`, consuming the owner's `locked` and the standard `useDocumentPortal`. Does not register the official model menu's `label` / `options` / `pane` sub-slots |
-| ModelDirectory contract | Resolves the official per-session shared directory via `ctx.modelDirectories.directoryFor(sessionId)`: `directory.store` (`subscribe` / `getSnapshot`), `directory.load(): Promise<ModelDirectoryState>`, `directory.select(selection): Promise<RemoteResult<void>>`. The plugin never copies the state machine or calls Host APIs directly |
+| **Official plugin (must stay enabled)** | [`@deepseek-ai/dsh-client-ui-model-selection`](https://github.com/deepseek-ai/deepseek-harness), shipped with DSH 0.4.0-rc.1. It provides the `modelDirectories` service, `ModelDirectory` state machine and `/model` command. **Do not disable or uninstall it**; without it this plugin does not claim the slot and model switching / `/model` will not work |
+| Slot contract | `conversation.input.model` (DSH 0.4.0-rc.1: `single` / `session` scope). Registers with `priority: -1` and `inject(sessionId)` -> `{ available, directory, load, resolveText, select }`, consuming the owner's `locked` and the standard `useDocumentPortal`. Does not register the official selector's `label` / `teamIcon` trigger sub-slots or its `options` / `pane` menu sub-slots |
+| ModelDirectory contract | Resolves the official per-session shared directory via `ctx.modelDirectories.directoryFor(sessionId)`: `directory.store` (`subscribe` / `getSnapshot`), `directory.load(): Promise<ModelDirectoryState>`, `directory.select(selection): Promise<RemoteResult<void>>`. The new optional `retainedEffort` field of the 0.4 `ModelDirectoryState` is not required by this plugin. The plugin never copies the state machine or calls Host APIs directly |
 | Session contract | `ctx.sessions.subagentAddress(sessionId)`: `undefined` = ordinary session, `{ mode: 'continuable' }` = switchable continuable subagent, other modes disable the capsule; missing/throwing `sessions` degrades as unavailable |
 | Safe degradation | Missing `modelDirectories` service: no slot registration and no throw. Missing/throwing `directoryFor` / store / `select` / `load`: disabled side-effect-free fallback capsule. Rejected advisory `load()` is caught and surfaced on the store. Never touches DSH core or official plugin files |
 | Responsive layout | `docs/preview.html` verified at **390×844, 360×640, 320×568**: capsule, effort rail and modal remain inside the viewport (`mp-modal-frame` 8px inset, `mp-rail` 132px, `mp-cell` 38px, capsule capped at `min(340px, 66vw)`). Not touch-tested on a physical phone |
-| Responsive capsule in real DSH | Verified in DSH 0.3.0-rc.4 at **720–320px**: the host still sets `data-model-compact`, but it no longer affects this plugin — the model label stays visible and the decorative icon stays hidden. Plugin-owned `@container` tiers keyed to the host composer row tighten the pill; elsewhere the host toolbar wraps naturally with the fuller name and no horizontal overflow. The 182px floor keeps an identifiable prefix such as `DeepSeek-V4…` in the real 13px font; long names, no-effort models and light/dark themes were checked. Not touch-tested on a physical phone |
+| Responsive capsule in real DSH | Verified in DSH 0.4.0-rc.1 across **1440–320px**: the host still sets `data-model-compact`, but it no longer affects this plugin — the model label stays visible and the decorative icon stays hidden; the new 0.4 `display:contents` model wrapper does not break the container queries. Plugin-owned `@container` tiers keyed to the host composer row tighten the pill; elsewhere the host toolbar wraps naturally with the fuller name and no horizontal overflow. The 182px floor keeps an identifiable prefix such as `DeepSeek V4…` in the real 13px font; the new 28-character catalog label (255.33px natural pill) stays completely visible from the 588px wide band up to desktop widths. Long names and light/dark themes were checked. Not touch-tested on a physical phone |
 
 > **Keep the official model-selection plugin enabled.** This plugin is a UI overlay, not a `ModelDirectory` implementation. It claims the composer seat only while `modelDirectories` is available via Cordis `ctx.inject(['slots', 'modelDirectories', 'sessions'])`. Disabling the official plugin silently leaves the slot unregistered and the plugin provides no model functionality; restore the official plugin to use this UI. Also disable any other plugin replacing `conversation.input.model` (such as `dsh-model-master`) to avoid overlapping seats.
 
@@ -67,7 +67,7 @@ When you have a dozen providers and dozens of models configured, nested dropdown
 On another device, ask the DSH Agent in a session to run:
 
 ```
-plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.4
+plugin_manager action=install_bundle target=@iaiflaw/dsh-model-picker@0.1.5
 ```
 
 Or install the latest npm release:
@@ -83,7 +83,7 @@ If that device already has the old unscoped local/GitHub package `dsh-model-pick
 ```bash
 git clone https://github.com/iaiFLAW/dsh-model-picker.git
 # or pin the verified release
-git clone --branch v0.1.4 https://github.com/iaiFLAW/dsh-model-picker.git
+git clone --branch v0.1.5 https://github.com/iaiFLAW/dsh-model-picker.git
 ```
 
 Open plugin management in DSH, or pass the cloned directory's absolute path to `install_bundle`:
@@ -96,7 +96,7 @@ The prebuilt `client.js` is committed, so **no `npm install` or build step is re
 
 ### Option C — download from GitHub Releases
 
-Download `dsh-model-picker-v0.1.4.zip` or `.tgz` from [Releases](https://github.com/iaiFLAW/dsh-model-picker/releases), extract it into any local directory (the top-level folder is `dsh-model-picker/`), then select that folder in DSH plugin management or point `install_bundle` at the extracted directory.
+Download `dsh-model-picker-v0.1.5.zip` or `.tgz` from [Releases](https://github.com/iaiFLAW/dsh-model-picker/releases), extract it into any local directory (the top-level folder is `dsh-model-picker/`), then select that folder in DSH plugin management or point `install_bundle` at the extracted directory.
 
 ### Option D — local `link:` in a profile
 
@@ -120,7 +120,7 @@ Add a link dependency and enable the bundle in `<profile>/package.json`:
 1. Confirm the official **`@deepseek-ai/dsh-client-ui-model-selection`** plugin is enabled; re-enable it if it was disabled earlier.
 2. Disable any other model-selector plugin replacing `conversation.input.model`.
 3. Restart DSH Desktop or refresh the Web window (Ctrl+R). A single `Model · ▥ Max ⌄` capsule should appear beside the composer. Left zone opens the two-pane model modal; right zone opens the effort rail 4px above the capsule.
-4. If no capsule appears, check plugin management for `@iaiflaw/dsh-model-picker` being enabled at version 0.1.4 and verify the official plugin is enabled. Remove any stale `dsh-model-picker` entry from the old distribution first.
+4. If no capsule appears, check plugin management for `@iaiflaw/dsh-model-picker` being enabled at version 0.1.5, confirm DSH is a supported `0.4.x` release, and verify the official plugin is enabled. Remove any stale `dsh-model-picker` entry from the old distribution first.
 
 ## Uninstall & restore
 
@@ -147,8 +147,8 @@ Add a link dependency and enable the bundle in `<profile>/package.json`:
 
 ## Trade-offs & limitations
 
-- **Native menu sub-slots**: this plugin replaces the model seat entirely and does not render the native dropdown's `conversation.input.model.options` / `pane` sub-slots (where toggles like Team Mode live in the native menu). `/model` and the official model directory service still work normally.
-- **Responsive modal**: on narrow viewports (`≤680px`) the provider rail compacts and less-important keyboard hints are hidden; under `420px` the effort rail narrows its cells and the capsule tightens its max width. The capsule also uses plugin-owned container-query tiers: at row content width ≥588px the wide tier caps the pill to 182–248px from the space left in the host row (so ordinary long names stay single-line even in the widest 654px row); at 446–460px the narrow tier caps it to 182–196px. The model name is always ellipsized first, with a 182px pill floor that keeps a recognizable prefix such as `DeepSeek-V4…` in the real 13px font; when even that cannot fit, the host toolbar wraps naturally and shows the fuller name. Verified in real DSH 0.3.0-rc.4 at 720–320px, with long names, no-effort models and light/dark themes. During generation the host hides `.standardControls` (the model slot yields to the activity/stop controls alongside the official trigger — existing DSH behavior); the locked/saving reserved state is covered by regression renders. Not touch-tested on a real phone.
+- **Native trigger/menu sub-slots**: this plugin replaces the model seat entirely and does not render the official selector's `conversation.input.model.teamIcon` / `label` trigger sub-slots or the native dropdown's `conversation.input.model.options` / `pane` sub-slots (where toggles like Team Mode live in the native menu; Team mode can be configured in DSH's agent-team collaboration panel). `/model` and the official model directory service still work normally.
+- **Responsive modal**: on narrow viewports (`≤680px`) the provider rail compacts and less-important keyboard hints are hidden; under `420px` the effort rail narrows its cells and the capsule tightens its max width. The capsule also uses plugin-owned container-query tiers: at row content width ≥588px the wide tier caps the pill to **258–324px** from the space left in the host row. DSH 0.4 measures about 244px of non-pill row content and gap at the widest 654px row, so reserving 330px still leaves ~86px headroom; the new 28-character catalog name has a 255.33px natural pill and stays fully single-line from the 588px tier floor up to desktop widths, while extremely long names truncate cleanly at the 324px cap. At 446–460px the narrow tier caps it to 182–196px. The model name is always ellipsized first, with a 182px pill floor that keeps a recognizable prefix such as `DeepSeek V4…` in the real 13px font; when even that cannot fit, the host toolbar wraps naturally and shows the fuller name. Verified in real DSH 0.4.0-rc.1 across 1440–320px with the 28-character catalog name and light/dark themes. During generation the host hides `.standardControls` (the model slot yields to the activity/stop controls alongside the official trigger — existing DSH behavior); the locked/saving reserved state is covered by regression renders. Not touch-tested on a real phone.
 - **Catalog-driven efforts**: reasoning efforts and the DeepSeek official `off` hiding rule follow the official `ModelDirectory` catalog. Providers without `reasoning.efforts` simply show no capsule.
 - **Switch races & recovery**: model/effort selection records preferences with functional updates against the latest shared prefs, so another session's favorite/hidden-provider changes made while a selection is pending are never overwritten. Duplicate in-flight attempts on one instance are ignored; failures (`{ ok: false }`, rejected Promise, or sync throw) release busy state, keep the current model unchanged, and can be retried from the modal/rail.
 - **npm distribution & package name**: the plugin is published as `@iaiflaw/dsh-model-picker`; the unscoped npm name `dsh-model-picker` belongs to another project and neither can nor should be used to install this plugin. CI runs tests, syntax, generated-artifact consistency and `npm pack --dry-run` inventory/license checks; npm publish is performed manually by the maintainer after authentication, not automatically in CI.
@@ -168,7 +168,7 @@ npm run verify       # check:build -> check:syntax -> check:pack -> npm test
 
 GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same checks automatically on pushes/PRs across **Ubuntu + Windows × Node 22 + Node 24**. Checkout uses `fetch-depth: 0` so the privacy gate can inspect the complete Git history. `check:pack` verifies the package includes the prebuilt `client.js`, sources, scripts, tests, docs, `docs/preview.html` and all 12 screenshots, with complete MIT license text.
 
-**Browser module identity (fixed in v0.1.4)**: DSH 0.3.0-rc.4 keys client modules by the resolved package name. `scripts/build-client.mjs` now reads `package.json.name` and emits `window.__ModuleLoader__.load({ id: "@iaiflaw/dsh-model-picker", ... })`; `buildArtifacts()` asserts during the build that there is exactly one registration and its `id === package.json.name`; `check:pack` repeats the assertion on the packaged artifact; the `test/client-bundle.test.mjs` VM harness and dedicated regression verify it as well. The original 0.1.3 package hard-coded the legacy id `dsh-model-picker`, so a fresh install applied successfully but never registered in the live slot; 0.1.4 fixes and supersedes it. The locale namespace `dsh-model-picker` and Host entry `name: model-picker` are unchanged.
+**Browser module identity (fixed in v0.1.4, re-verified on 0.4.0-rc.1)**: DSH has keyed client modules by the resolved package name since 0.3.0-rc.4, and 0.4.0-rc.1 still does. `scripts/build-client.mjs` reads `package.json.name` and emits `window.__ModuleLoader__.load({ id: "@iaiflaw/dsh-model-picker", ... })`; `buildArtifacts()` asserts during the build that there is exactly one registration and its `id === package.json.name`; `check:pack` repeats the assertion on the packaged artifact; the `test/client-bundle.test.mjs` VM harness and dedicated regression verify it as well. The original 0.1.3 package hard-coded the legacy id `dsh-model-picker`, so a fresh install applied successfully but never registered in the live slot; 0.1.4 fixes and supersedes it. The locale namespace `dsh-model-picker` and Host entry `name: model-picker` are unchanged.
 
 - `src/logic.mjs` — pure filtering, ranking, search and preference helpers (unit tested directly).
 - `src/locales.mjs` — `zh` / `en` strings.
@@ -177,7 +177,7 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the
 - `scripts/check-build.mjs`, `check-syntax.mjs`, `check-pack.mjs` — generated-artifact, syntax and packaging/license checks.
 - `scripts/check-privacy.mjs` — release privacy gate over all Git-tracked/non-ignored text files (including docs, prototype, preview and CI), full reachable Git history (blobs plus commit/tag messages) and PNG/JPEG metadata; detects home paths, private network addresses, common tokens/API keys and personal social/contact links; failures only print rule/location/length with **matched content redacted**.
 - `test/*.test.mjs` — logic tests, client behavior/concurrency/degradation/responsive-CSS tests and privacy-scanner regression tests.
-- `CHANGELOG.md` — release history (v0.1.4 / v0.1.3 / v0.1.2 / v0.1.1 / v0.1.0).
+- `CHANGELOG.md` — release history (v0.1.5 / v0.1.4 / v0.1.3 / v0.1.2 / v0.1.1 / v0.1.0).
 - `docs/preview.html` — standalone preview using the actual plugin CSS with fictional data; `docs/screenshots/` holds the release images.
 
 ## Privacy
