@@ -44,7 +44,7 @@ When you have a dozen providers and dozens of models configured, nested dropdown
 
 | Item | Status & contract |
 | --- | --- |
-| Verified DSH version | **DeepSeek Harness Desktop 0.4.0-rc.1** (real session in the local desktop profile) |
+| Verified DSH version | **DeepSeek Harness Desktop 0.4.0-rc.1** (real session in the local desktop profile; verified with both a local development link and the npm registry 0.1.5 installation) |
 | Distribution names | **npm: `@iaiflaw/dsh-model-picker`** ([npmjs](https://www.npmjs.com/package/@iaiflaw/dsh-model-picker)) · GitHub: `iaiFLAW/dsh-model-picker`. The unscoped npm name `dsh-model-picker` belongs to another project; do not mix them. Both `package.json` `name` and the bundle module name in `cordis.patch.yml` are `@iaiflaw/dsh-model-picker` |
 | Declared ranges | `package.json`: `engines.node >= 22`, `engines.dsh >= 0.4.0-rc.1 < 0.5.0-0`. Other 0.4.x patch releases were not individually tested; 0.3.x and 0.5.x are unsupported |
 | Node.js | ≥ 22; verified locally on **v24.15.0**; CI covers Node 22 and 24 |

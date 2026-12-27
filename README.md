@@ -44,7 +44,7 @@
 
 | 项目 | 状态与契约 |
 | --- | --- |
-| DSH 已验证版本 | **DeepSeek Harness Desktop 0.4.0-rc.1**（本机 desktop profile 真实会话实机验证） |
+| DSH 已验证版本 | **DeepSeek Harness Desktop 0.4.0-rc.1**（本机 desktop profile 真实会话实机验证；本地开发挂载与 npm registry 0.1.5 安装产物均已验证） |
 | 分发包名 | **npm：`@iaiflaw/dsh-model-picker`**（[npmjs](https://www.npmjs.com/package/@iaiflaw/dsh-model-picker)）· GitHub：`iaiFLAW/dsh-model-picker`。npm 上裸名 `dsh-model-picker` 已被其他项目占用，请勿混用；`cordis.patch.yml` 的 bundle 模块名与 `package.json` 的 name 均为 `@iaiflaw/dsh-model-picker` |
 | 版本声明 | `package.json`：`engines.node >= 22`、`engines.dsh >= 0.4.0-rc.1 < 0.5.0-0`；其他 0.4.x 小版本未逐一实机验证，0.3.x 与 0.5.x 不在支持范围 |
 | Node.js | ≥ 22；本机用 Node **v24.15.0** 验证，CI 覆盖 Node 22 / 24 |
